@@ -5,29 +5,37 @@ import re
 import mwparserfromhell
 from mwparserfromhell.nodes import Heading
 
+# Matches numeric reference citations like [1], [2]
 _REF_RE = re.compile(r"\[\d+\]")
+# Matches <ref>...</ref> and self-closing <ref ... /> tags
+_REF_TAG_RE = re.compile(r"<ref[^>]*>.*?</ref>", re.DOTALL | re.IGNORECASE)
+_REF_SELF_RE = re.compile(r"<ref[^/]*/\s*>", re.IGNORECASE)
+# Matches remaining HTML tags after ref stripping
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
-def extract_infobox(wikitext: str, template_name: str | None = None) -> dict[str, str]:
-    """Return a flat {field: value} dict from the first matching infobox template.
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
 
-    If *template_name* is None the first template found is used.
+def _clean_infobox_value(raw: str) -> str:
+    """Strip <ref> tags, remaining HTML, and wiki markup from an infobox value.
+
+    Works on raw wikitext strings (i.e. the str() of a mwparserfromhell param
+    value before any strip_code processing).
     """
-    wikicode = mwparserfromhell.parse(wikitext)
-    for template in wikicode.filter_templates():
-        name = template.name.strip()
-        if template_name is None or name.lower() == template_name.lower():
-            return {
-                param.name.strip(): param.value.strip_code().strip()
-                for param in template.params
-            }
-    return {}
-
-
-def extract_plain_text(wikitext: str) -> str:
-    """Strip all wiki markup and return plain text."""
-    wikicode = mwparserfromhell.parse(wikitext)
-    return wikicode.strip_code().strip()
+    # 1. Remove <ref>...</ref> blocks (may span multiple lines)
+    raw = _REF_TAG_RE.sub("", raw)
+    # 2. Remove self-closing <ref ... />
+    raw = _REF_SELF_RE.sub("", raw)
+    # 3. Strip remaining HTML tags (e.g. <br>, <nowiki>, etc.)
+    raw = _HTML_TAG_RE.sub("", raw)
+    # 4. Use mwparserfromhell to strip wiki markup (links, templates, etc.)
+    wikicode = mwparserfromhell.parse(raw)
+    text = wikicode.strip_code()
+    # 5. Collapse excess whitespace but keep newlines (armament lists use them)
+    text = re.sub(r" {2,}", " ", text)
+    return text.strip()
 
 
 def _clean(text: str) -> str:
@@ -36,6 +44,90 @@ def _clean(text: str) -> str:
     text = re.sub(r" {2,}", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def _template_to_dict(template) -> dict[str, str]:
+    """Convert a mwparserfromhell Template to a clean {name: value} dict."""
+    return {
+        str(param.name).strip(): _clean_infobox_value(str(param.value))
+        for param in template.params
+    }
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+def extract_infobox(wikitext: str, template_name: str | None = None) -> dict[str, str]:
+    """Return a flat {field: value} dict from the first matching infobox template.
+
+    If *template_name* is given, the template is matched case-insensitively by
+    exact name.  If *template_name* is ``None``, the first template whose name
+    contains the string ``"infobox"`` (case-insensitive) is used.
+
+    Values are cleaned: ``<ref>`` tags, remaining HTML, and wikitext markup
+    (links, templates) are all stripped so the returned strings are plain text.
+
+    Returns an empty dict when no matching template is found.
+    """
+    wikicode = mwparserfromhell.parse(wikitext)
+
+    if template_name is not None:
+        # Exact case-insensitive match
+        for template in wikicode.filter_templates():
+            if str(template.name).strip().lower() == template_name.lower():
+                return _template_to_dict(template)
+        return {}
+
+    # Auto-detect: first template whose name contains "infobox"
+    for template in wikicode.filter_templates():
+        if "infobox" in str(template.name).strip().lower():
+            return _template_to_dict(template)
+
+    return {}
+
+
+def extract_sections(wikitext: str) -> list[dict]:
+    """Return a list of section dicts: ``{"level": int, "title": str, "content": str}``.
+
+    Level 0 is the intro section (before any heading).  Level 2 corresponds to
+    ``== Section ==``, level 3 to ``=== Sub ===``, etc.
+
+    Empty sections (no content after cleaning) are omitted.
+    """
+    wikicode = mwparserfromhell.parse(wikitext)
+    sections: list[dict] = []
+    current_level = 0
+    current_title = "Introduction"
+    content_parts: list[str] = []
+
+    def _flush() -> None:
+        content = _clean("".join(content_parts))
+        if content:
+            sections.append({
+                "level": current_level,
+                "title": current_title,
+                "content": content,
+            })
+        content_parts.clear()
+
+    for node in wikicode.nodes:
+        if isinstance(node, Heading):
+            _flush()
+            current_level = node.level
+            current_title = node.title.strip_code().strip()
+        else:
+            piece = mwparserfromhell.parse(str(node)).strip_code()
+            content_parts.append(piece)
+
+    _flush()
+    return sections
+
+
+def extract_plain_text(wikitext: str) -> str:
+    """Strip all wiki markup and return plain text."""
+    wikicode = mwparserfromhell.parse(wikitext)
+    return wikicode.strip_code().strip()
 
 
 def extract_intro(wikitext: str) -> str:
@@ -48,7 +140,6 @@ def extract_intro(wikitext: str) -> str:
     for node in wikicode.nodes:
         if isinstance(node, Heading):
             break
-        # Re-parse each node so strip_code() works on the piece in isolation
         piece = mwparserfromhell.parse(str(node)).strip_code()
         parts.append(piece)
     return _clean("".join(parts))
