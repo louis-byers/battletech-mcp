@@ -6,3 +6,4 @@ mcp = FastMCP("sarna_mcp")
 
 # Import tool modules so their @mcp.tool() decorators fire and register each tool.
 from sarna_mcp.tools import search  # noqa: E402, F401
+from sarna_mcp.tools import category  # noqa: E402, F401

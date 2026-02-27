@@ -176,8 +176,13 @@ class MediaWikiClient:
         category: str,
         limit: int = 20,
         continue_from: str | None = None,
+        cmtype: str = "page",
     ) -> CategoryResult:
-        """List pages belonging to *category* (without the ``Category:`` prefix).
+        """List members of *category* (without the ``Category:`` prefix).
+
+        *cmtype* controls what is returned: ``"page"`` for articles,
+        ``"subcat"`` for subcategories, ``"file"`` for files, or a
+        pipe-separated combination (e.g. ``"page|subcat"``).
 
         Pass the returned ``continue_from`` token back to fetch the next page.
         """
@@ -190,6 +195,7 @@ class MediaWikiClient:
             "cmtitle": cm_title,
             "cmlimit": limit,
             "cmprop": "title|ids",
+            "cmtype": cmtype,
         }
         if continue_from is not None:
             params["cmcontinue"] = continue_from
