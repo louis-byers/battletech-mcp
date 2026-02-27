@@ -6,6 +6,7 @@ import time
 import httpx
 
 from sarna_mcp.api.types import (
+    ArticleData,
     CategoryMember,
     CategoryResult,
     PageCategory,
@@ -74,7 +75,8 @@ class MediaWikiClient:
                     f"HTTP {exc.response.status_code} from Sarna API"
                 ) from exc
             except httpx.RequestError as exc:
-                raise RuntimeError(f"Network error calling Sarna API: {exc}") from exc
+                raise RuntimeError(
+                    f"Network error calling Sarna API: {exc}") from exc
             finally:
                 self._last_request_at = time.monotonic()
 
@@ -180,7 +182,8 @@ class MediaWikiClient:
         Pass the returned ``continue_from`` token back to fetch the next page.
         """
         # Ensure the canonical Category: prefix
-        cm_title = category if category.startswith("Category:") else f"Category:{category}"
+        cm_title = category if category.startswith(
+            "Category:") else f"Category:{category}"
         params: dict[str, object] = {
             "action": "query",
             "list": "categorymembers",
@@ -240,6 +243,27 @@ class MediaWikiClient:
             return list(data[1])
         return []
 
+    async def get_article(self, title: str) -> ArticleData:
+        """Return wikitext + categories for *title* in one API round-trip.
 
-# Backwards-compatible alias used by the scaffolded stub modules.
-SarnaClient = MediaWikiClient
+        Prefer this over calling ``get_page_wikitext`` + ``get_page``
+        separately when you need both.
+        """
+        data = await self._get(
+            action="parse",
+            page=title,
+            prop="wikitext|categories",
+        )
+        assert isinstance(data, dict)
+        parse = data.get("parse")
+        if not parse:
+            raise RuntimeError(f"Page not found: {title!r}")
+        categories = [
+            PageCategory(ns=14, title=c["category"])
+            for c in parse.get("categories", [])
+        ]
+        return ArticleData(
+            title=parse.get("title", title),
+            wikitext=parse.get("wikitext", ""),
+            categories=categories,
+        )

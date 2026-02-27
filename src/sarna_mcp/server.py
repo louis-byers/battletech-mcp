@@ -4,6 +4,5 @@ from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP("sarna_mcp")
 
-# Tool modules are imported here once implemented; they register themselves
-# by decorating functions with @mcp.tool().
-# from sarna_mcp.tools import search, category, mech, planet, faction, character
+# Import tool modules so their @mcp.tool() decorators fire and register each tool.
+from sarna_mcp.tools import search  # noqa: E402, F401

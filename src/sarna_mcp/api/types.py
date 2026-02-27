@@ -46,3 +46,11 @@ class CategoryMember(BaseModel):
 class CategoryResult(BaseModel):
     members: list[CategoryMember] = Field(default_factory=list)
     continue_from: str | None = None
+
+
+class ArticleData(BaseModel):
+    """Wikitext + categories fetched in a single parse API call."""
+
+    title: str
+    wikitext: str = ""
+    categories: list[PageCategory] = Field(default_factory=list)
