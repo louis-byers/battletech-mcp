@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 class SearchResult(BaseModel):
     title: str
+    pageid: int = 0
     snippet: str = ""
     size: int = 0
     wordcount: int = 0
@@ -24,7 +25,24 @@ class PageSection(BaseModel):
     anchor: str = ""
 
 
+class PageCategory(BaseModel):
+    ns: int = 14
+    title: str
+
+
+class PageContent(BaseModel):
+    title: str
+    pageid: int = 0
+    html: str = ""
+    categories: list[PageCategory] = Field(default_factory=list)
+
+
 class CategoryMember(BaseModel):
     title: str
     ns: int = 0
     pageid: int = 0
+
+
+class CategoryResult(BaseModel):
+    members: list[CategoryMember] = Field(default_factory=list)
+    continue_from: str | None = None
