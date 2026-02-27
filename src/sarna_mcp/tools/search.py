@@ -1,5 +1,6 @@
 """Search and lookup tools — full-text search, page retrieval, and autocomplete."""
 
+import json
 import re
 from typing import Annotated, Literal
 
@@ -8,11 +9,19 @@ from pydantic import Field
 
 from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
+from sarna_mcp.utils.formatter import (
+    ResponseFormat,
+    format_page_content,
+    format_search_results,
+    truncate,
+)
 from sarna_mcp.utils.parser import (
     extract_intro,
     extract_section_headings,
+    extract_see_also,
     wikitext_to_plain,
 )
+from sarna_mcp.utils.html_to_text import strip_html
 
 # ---------------------------------------------------------------------------
 # Shared client instance (created lazily on first use)
@@ -34,26 +43,28 @@ def _get_client() -> MediaWikiClient:
 
 _SUMMARY_MAX = 3_000   # ~750 tokens
 _FULL_MAX = 16_000     # ~4 000 tokens
-_TRUNCATION_NOTE = (
-    "\n\n---\n*[Content truncated. Use `sarna_get_page` with "
-    "`format='sections'` to see available sections, then request a specific one.]*"
-)
+
 _READ_ONLY = ToolAnnotations(
     readOnlyHint=True,
     destructiveHint=False,
     openWorldHint=True,
 )
 
+_OUTPUT_FORMAT_FIELD = Field(
+    default="markdown",
+    description=(
+        "'markdown' (default) — human-readable Markdown text. "
+        "'json' — structured JSON object, useful for programmatic processing."
+    ),
+)
+
 
 # ---------------------------------------------------------------------------
-# Helper
+# Helpers
 # ---------------------------------------------------------------------------
 
-def _category_line(categories: list) -> str:
-    if not categories:
-        return ""
-    titles = [c.title.replace("_", " ") for c in categories[:8]]
-    return f"**Categories:** {', '.join(titles)}\n\n"
+def _category_names(categories: list) -> list[str]:
+    return [c.title.replace("_", " ").removeprefix("Category:") for c in categories[:10]]
 
 
 # ---------------------------------------------------------------------------
@@ -64,6 +75,7 @@ def _category_line(categories: list) -> str:
 async def sarna_search(
     query: Annotated[str, Field(description="Search terms to look up in the Sarna BattleTech wiki.")],
     limit: Annotated[int, Field(default=10, ge=1, le=50, description="Maximum number of results to return (1–50).")] = 10,
+    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
 ) -> str:
     """Full-text search across 65,000+ Sarna.net BattleTech wiki articles.
 
@@ -82,18 +94,18 @@ async def sarna_search(
         return f"Search failed: {exc}"
 
     if not results:
-        return f"No results found for **{query}**."
+        return f"No results found for **{query}**." if output_format == "markdown" else json.dumps({"query": query, "count": 0, "results": []})
 
-    lines = [f'## Search results for "{query}"\n']
-    for i, r in enumerate(results, 1):
-        # Strip HTML tags from the snippet (MediaWiki returns <span> highlights)
-        snippet = re.sub(r"<[^>]+>", "", r.snippet).strip()
-        lines.append(f"**{i}. {r.title}**")
-        if snippet:
-            lines.append(f"  {snippet}")
-        lines.append(f"  *{r.wordcount:,} words · page ID {r.pageid}*\n")
-
-    return "\n".join(lines)
+    result_dicts = [
+        {
+            "title": r.title,
+            "snippet": strip_html(r.snippet),
+            "wordcount": r.wordcount,
+            "pageid": r.pageid,
+        }
+        for r in results
+    ]
+    return format_search_results(result_dicts, output_format, query=query)
 
 
 @mcp.tool(annotations=_READ_ONLY)
@@ -110,6 +122,7 @@ async def sarna_get_page(
             ),
         ),
     ] = "summary",
+    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
 ) -> str:
     """Retrieve a Sarna.net BattleTech wiki article.
 
@@ -124,6 +137,9 @@ async def sarna_get_page(
     are truncated at ~4 000 tokens; use the sections list to identify which
     part you really need.
 
+    Set `output_format='json'` to receive a structured JSON object instead of
+    Markdown — useful when you need to process the data programmatically.
+
     If the page title is uncertain, run `sarna_search` or `sarna_opensearch`
     first to confirm the exact title.
     """
@@ -137,45 +153,58 @@ async def sarna_get_page(
         )
 
     wikitext = article.wikitext
-    cat_line = _category_line(article.categories)
+    categories = _category_names(article.categories)
+    see_also = extract_see_also(wikitext)
 
     if format == "sections":
         headings = extract_section_headings(wikitext)
+        if output_format == "json":
+            return json.dumps(
+                {
+                    "title": article.title,
+                    "categories": categories,
+                    "sections": [
+                        {"level": lvl, "title": t} for lvl, t in headings
+                    ],
+                    "see_also": see_also[:8],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
         if not headings:
-            return f"# {article.title}\n\n{cat_line}*(No sections found — this article has no headings.)*"
-
-        lines = [f"# {article.title} — Sections\n", cat_line]
-        # Build an indented outline
+            return f"# {article.title}\n\n*(No sections found — this article has no headings.)*"
+        lines = [f"# {article.title} — Sections\n"]
+        if categories:
+            lines.append(f"**Categories:** {', '.join(categories)}\n")
         for level, heading_title in headings:
             indent = "  " * (level - 2)
             lines.append(f"{indent}- {heading_title}")
+        if see_also:
+            lines.append(f"\n---\n**See Also:** {' · '.join(see_also[:8])}")
         return "\n".join(lines)
 
     if format == "summary":
-        intro = extract_intro(wikitext)
-        if not intro:
-            # Fall back to first 3000 chars of full plain text
-            intro = wikitext_to_plain(wikitext)[:_SUMMARY_MAX]
-        text = intro[:_SUMMARY_MAX]
-        truncated = len(intro) > _SUMMARY_MAX
-        body = f"# {article.title}\n\n{cat_line}{text}"
-        if truncated:
-            body += _TRUNCATION_NOTE
-        return body
+        intro = extract_intro(wikitext) or wikitext_to_plain(wikitext)
+        body, truncated = truncate(intro, _SUMMARY_MAX)
+        return format_page_content(
+            article.title, body, categories, output_format,
+            truncated=truncated, see_also=see_also,
+        )
 
     # format == "full"
     plain = wikitext_to_plain(wikitext)
-    truncated = len(plain) > _FULL_MAX
-    body = f"# {article.title}\n\n{cat_line}{plain[:_FULL_MAX]}"
-    if truncated:
-        body += _TRUNCATION_NOTE
-    return body
+    body, truncated = truncate(plain, _FULL_MAX)
+    return format_page_content(
+        article.title, body, categories, output_format,
+        truncated=truncated, see_also=see_also,
+    )
 
 
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_opensearch(
     query: Annotated[str, Field(description="Partial or full page title to look up.")],
     limit: Annotated[int, Field(default=10, ge=1, le=20, description="Maximum number of title suggestions to return (1–20).")] = 10,
+    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
 ) -> str:
     """Autocomplete-style title search on the Sarna BattleTech wiki.
 
@@ -195,7 +224,16 @@ async def sarna_opensearch(
         return f"Opensearch failed: {exc}"
 
     if not titles:
+        if output_format == "json":
+            return json.dumps({"query": query, "titles": []}, ensure_ascii=False)
         return f"No pages found matching **{query}**."
+
+    if output_format == "json":
+        return json.dumps(
+            {"query": query, "count": len(titles), "titles": titles},
+            ensure_ascii=False,
+            indent=2,
+        )
 
     lines = [f'## Pages matching "{query}"\n']
     for t in titles:

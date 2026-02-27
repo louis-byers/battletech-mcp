@@ -7,7 +7,8 @@ from pydantic import Field
 
 from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
-from sarna_mcp.utils.parser import extract_infobox, extract_intro
+from sarna_mcp.utils.formatter import ResponseFormat, format_structured_data
+from sarna_mcp.utils.parser import extract_infobox, extract_intro, extract_see_also
 
 # ---------------------------------------------------------------------------
 # Shared client instance (created lazily on first use)
@@ -34,7 +35,7 @@ _READ_ONLY = ToolAnnotations(
 )
 
 # Fields that add noise rather than signal
-_SKIP_FIELDS = {"image", "caption", "image_caption", "map", "map_caption"}
+_SKIP_FIELDS = frozenset({"image", "caption", "image_caption", "map", "map_caption"})
 
 # Human-friendly labels for known field names (covers common Sarna conventions)
 _FIELD_LABELS: dict[str, str] = {
@@ -59,6 +60,14 @@ _FIELD_LABELS: dict[str, str] = {
     "manufacturing center": "Manufacturing Centers",
     "industries": "Industries",
 }
+
+_OUTPUT_FORMAT_FIELD = Field(
+    default="markdown",
+    description=(
+        "'markdown' (default) — human-readable Markdown text. "
+        "'json' — structured JSON with all infobox fields."
+    ),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -86,17 +95,6 @@ async def _resolve_article(client: MediaWikiClient, name: str):
     return None
 
 
-def _render_infobox(infobox: dict[str, str]) -> list[str]:
-    """Render all non-empty infobox fields as Markdown label/value lines."""
-    lines: list[str] = []
-    for field, value in infobox.items():
-        if not value or field.lower() in {f.lower() for f in _SKIP_FIELDS}:
-            continue
-        label = _FIELD_LABELS.get(field, field.replace("_", " ").title())
-        lines.append(f"**{label}:** {value}")
-    return lines
-
-
 # ---------------------------------------------------------------------------
 # Tool
 # ---------------------------------------------------------------------------
@@ -110,6 +108,7 @@ async def sarna_get_planet(
             "'Hesperus II', 'Luthien'). Partial names are accepted."
         )),
     ],
+    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
 ) -> str:
     """Return structured data for a BattleTech planet/star-system from Sarna.net.
 
@@ -118,6 +117,7 @@ async def sarna_get_planet(
     HPG class, manufacturing centers, and an overview.
 
     Falls back to a plain article summary if no infobox is found.
+    Set `output_format='json'` for structured JSON output.
     Use `sarna_search` or `sarna_opensearch` to confirm the exact title
     if results are unexpected.
     """
@@ -130,20 +130,17 @@ async def sarna_get_planet(
             "Try `sarna_search` or `sarna_opensearch` to discover the correct title."
         )
 
-    # Auto-detect the planet infobox (template name varies on Sarna)
     infobox = extract_infobox(article.wikitext)
-
-    lines: list[str] = [f"# {article.title}\n"]
-
-    if infobox:
-        infobox_lines = _render_infobox(infobox)
-        lines.extend(infobox_lines)
-    else:
-        lines.append("*(No infobox found for this article.)*")
-
     intro = extract_intro(article.wikitext)
-    if intro:
-        lines.append("\n## Overview")
-        lines.append(intro[:2_000])
+    see_also = extract_see_also(article.wikitext)
 
-    return "\n".join(lines)
+    return format_structured_data(
+        article.title,
+        infobox,
+        output_format,
+        overview=intro[:2_000] if intro else "",
+        see_also=see_also,
+        skip_fields=_SKIP_FIELDS,
+        field_labels=_FIELD_LABELS,
+        overview_section="Overview",
+    )

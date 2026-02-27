@@ -7,6 +7,12 @@ from mwparserfromhell.nodes import Heading
 
 # Matches numeric reference citations like [1], [2]
 _REF_RE = re.compile(r"\[\d+\]")
+# Matches == See also == headings (any number of = signs, any case)
+_SEE_ALSO_RE = re.compile(r"={2,}\s*[Ss]ee\s+[Aa]lso\s*={2,}")
+# Matches the start of any next heading after see-also
+_NEXT_HEADING_RE = re.compile(r"={2,}[^=]")
+# Matches [[Page Title]] or [[Page Title|Display Text]] or [[Page Title#anchor|...]]
+_WIKILINK_RE = re.compile(r"\[\[([^\[\]|#]+?)(?:[|#][^\[\]]+)?\]\]")
 # Matches <ref>...</ref> and self-closing <ref ... /> tags
 _REF_TAG_RE = re.compile(r"<ref[^>]*>.*?</ref>", re.DOTALL | re.IGNORECASE)
 _REF_SELF_RE = re.compile(r"<ref[^/]*/\s*>", re.IGNORECASE)
@@ -173,3 +179,21 @@ def extract_section_headings(wikitext: str) -> list[tuple[int, str]]:
         (h.level, h.title.strip_code().strip())
         for h in wikicode.filter_headings()
     ]
+
+
+def extract_see_also(wikitext: str) -> list[str]:
+    """Return a list of page titles linked in the 'See also' section.
+
+    Looks for any ``== See also ==`` heading (case-insensitive, any = depth)
+    and returns the display-less target of every ``[[Page Title]]`` wikilink
+    in that section.  Returns an empty list when no such section exists.
+    """
+    m = _SEE_ALSO_RE.search(wikitext)
+    if not m:
+        return []
+
+    remainder = wikitext[m.end():]
+    next_h = _NEXT_HEADING_RE.search(remainder)
+    section = remainder[: next_h.start()] if next_h else remainder
+
+    return [link.group(1).strip() for link in _WIKILINK_RE.finditer(section)]

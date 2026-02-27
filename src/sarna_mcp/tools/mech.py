@@ -8,7 +8,16 @@ from pydantic import Field
 
 from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
-from sarna_mcp.utils.parser import extract_infobox, extract_intro, extract_section_headings
+from sarna_mcp.utils.formatter import (
+    ResponseFormat,
+    format_structured_data,
+)
+from sarna_mcp.utils.parser import (
+    extract_infobox,
+    extract_intro,
+    extract_section_headings,
+    extract_see_also,
+)
 
 # ---------------------------------------------------------------------------
 # Shared client instance (created lazily on first use)
@@ -38,7 +47,7 @@ _READ_ONLY = ToolAnnotations(
 _MECH_INFOBOX = "InfoBoxBattleMech"
 
 # Fields to omit from display (non-informative for an LLM)
-_SKIP_FIELDS = {"image", "feet", "comsys", "T&T", "year reference"}
+_SKIP_FIELDS = frozenset({"image", "feet", "comsys", "T&T", "year reference"})
 
 
 # ---------------------------------------------------------------------------
@@ -68,7 +77,6 @@ async def _resolve_article(client: MediaWikiClient, name: str):
     except RuntimeError:
         pass
 
-    # Opensearch fallback
     try:
         titles = await client.opensearch(name, limit=5)
     except RuntimeError:
@@ -83,52 +91,9 @@ async def _resolve_article(client: MediaWikiClient, name: str):
     return None
 
 
-# ---------------------------------------------------------------------------
-# Tool
-# ---------------------------------------------------------------------------
-
-@mcp.tool(annotations=_READ_ONLY)
-async def sarna_get_mech(
-    name: Annotated[
-        str,
-        Field(description=(
-            "BattleMech name to look up (e.g. 'Atlas', 'Timber Wolf', 'Mad Cat', "
-            "'Warhammer'). Partial names and alternate names are accepted — the tool "
-            "will try to find the best-matching article."
-        )),
-    ],
-) -> str:
-    """Return structured data for a BattleMech from the Sarna.net wiki.
-
-    Extracts the InfoBoxBattleMech infobox and returns: name, tonnage, class,
-    tech base, mech type, manufacturer(s), production year, cost, engine,
-    speed, armor, heat sinks, battle value, armament, and an overview.
-
-    Falls back to a plain article summary if no infobox is found.
-    If the exact page title is uncertain, use `sarna_opensearch` or
-    `sarna_search` first to confirm the title.
-    """
-    client = _get_client()
-    article = await _resolve_article(client, name)
-
-    if article is None:
-        return (
-            f"Could not find a BattleMech article for **{name}**.\n\n"
-            "Try `sarna_search` or `sarna_opensearch` to discover the correct title."
-        )
-
-    infobox = extract_infobox(article.wikitext, _MECH_INFOBOX)
-
-    if not infobox:
-        # Fallback: plain intro summary
-        intro = extract_intro(article.wikitext)
-        return (
-            f"# {article.title}\n\n"
-            f"*(No BattleMech infobox found — this may not be a BattleMech article.)*\n\n"
-            f"{intro or '*(No overview available.)*'}"
-        )
-
-    lines: list[str] = [f"# {article.title}\n"]
+def _build_mech_markdown(article_title: str, infobox: dict, intro: str, see_also: list[str], has_variants: bool) -> str:
+    """Build the mech-specific Markdown output (custom layout)."""
+    lines: list[str] = [f"# {article_title}\n"]
 
     # --- Basic identification ---
     mass = infobox.get("mass", "")
@@ -201,16 +166,95 @@ async def sarna_get_mech(
             for w in weapons:
                 lines.append(f"- {w}")
 
-    # --- Variants section (just mention if it exists) ---
-    headings = extract_section_headings(article.wikitext)
-    variant_sections = [t for _, t in headings if "variant" in t.lower()]
-    if variant_sections:
-        lines.append(f"\n*This article includes a Variants section with additional configurations.*")
+    # --- Variants hint ---
+    if has_variants:
+        lines.append("\n*This article includes a Variants section with additional configurations.*")
 
     # --- Overview (intro text) ---
-    intro = extract_intro(article.wikitext)
     if intro:
         lines.append("\n## Overview")
         lines.append(intro[:2_000])
 
+    # --- See also ---
+    if see_also:
+        items = " · ".join(see_also[:8])
+        lines.append(f"\n---\n**See Also:** {items}")
+
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Tool
+# ---------------------------------------------------------------------------
+
+_OUTPUT_FORMAT_FIELD = Field(
+    default="markdown",
+    description=(
+        "'markdown' (default) — human-readable Markdown text. "
+        "'json' — structured JSON with all infobox fields, useful for programmatic use."
+    ),
+)
+
+
+@mcp.tool(annotations=_READ_ONLY)
+async def sarna_get_mech(
+    name: Annotated[
+        str,
+        Field(description=(
+            "BattleMech name to look up (e.g. 'Atlas', 'Timber Wolf', 'Mad Cat', "
+            "'Warhammer'). Partial names and alternate names are accepted — the tool "
+            "will try to find the best-matching article."
+        )),
+    ],
+    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+) -> str:
+    """Return structured data for a BattleMech from the Sarna.net wiki.
+
+    Extracts the InfoBoxBattleMech infobox and returns: name, tonnage, class,
+    tech base, mech type, manufacturer(s), production year, cost, engine,
+    speed, armor, heat sinks, battle value, armament, and an overview.
+
+    Falls back to a plain article summary if no infobox is found.
+    Set `output_format='json'` to receive all infobox fields as structured JSON.
+    If the exact page title is uncertain, use `sarna_opensearch` or
+    `sarna_search` first to confirm the title.
+    """
+    client = _get_client()
+    article = await _resolve_article(client, name)
+
+    if article is None:
+        return (
+            f"Could not find a BattleMech article for **{name}**.\n\n"
+            "Try `sarna_search` or `sarna_opensearch` to discover the correct title."
+        )
+
+    infobox = extract_infobox(article.wikitext, _MECH_INFOBOX)
+    see_also = extract_see_also(article.wikitext)
+
+    if not infobox:
+        intro = extract_intro(article.wikitext)
+        if output_format == "json":
+            return format_structured_data(
+                article.title, {}, "json",
+                overview=intro or "",
+                see_also=see_also,
+            )
+        return (
+            f"# {article.title}\n\n"
+            f"*(No BattleMech infobox found — this may not be a BattleMech article.)*\n\n"
+            f"{intro or '*(No overview available.)*'}"
+        )
+
+    intro = extract_intro(article.wikitext)
+    headings = extract_section_headings(article.wikitext)
+    has_variants = any("variant" in t.lower() for _, t in headings)
+
+    if output_format == "json":
+        return format_structured_data(
+            article.title, infobox, "json",
+            overview=intro[:2_000] if intro else "",
+            see_also=see_also,
+            skip_fields=_SKIP_FIELDS,
+        )
+
+    return _build_mech_markdown(article.title, infobox, intro or "", see_also, has_variants)
