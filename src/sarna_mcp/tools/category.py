@@ -3,26 +3,12 @@
 import json
 from typing import Annotated, Optional
 
+from mcp.server.fastmcp import Context
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import ResponseFormat
-
-# ---------------------------------------------------------------------------
-# Shared client instance (created lazily on first use)
-# ---------------------------------------------------------------------------
-
-_client: MediaWikiClient | None = None
-
-
-def _get_client() -> MediaWikiClient:
-    global _client
-    if _client is None:
-        _client = MediaWikiClient()
-    return _client
-
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -32,11 +18,6 @@ _READ_ONLY = ToolAnnotations(
     readOnlyHint=True,
     destructiveHint=False,
     openWorldHint=True,
-)
-
-_KEY_CATEGORIES = (
-    "Key categories: BattleMechs, Planets, Characters, Factions, Weapons, "
-    "Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands"
 )
 
 _OUTPUT_FORMAT_FIELD = Field(
@@ -67,6 +48,7 @@ async def sarna_list_category(
         Field(default=None, description="Pagination token from a previous call's `next_continue` value."),
     ] = None,
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """List pages belonging to a Sarna wiki category.
 
@@ -77,9 +59,9 @@ async def sarna_list_category(
     Key categories: BattleMechs, Planets, Characters, Factions, Weapons,
     Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands
     """
-    client = _get_client()
+    wiki = ctx.request_context.lifespan_context["wiki"]
     try:
-        result = await client.get_category_members(
+        result = await wiki.get_category_members(
             category=category,
             limit=limit,
             continue_from=continue_from,
@@ -126,6 +108,7 @@ async def sarna_get_subcategories(
         Field(description='Category name without "Category:" prefix (e.g. "BattleMechs", "Planets").'),
     ],
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """List the immediate subcategories of a Sarna wiki category.
 
@@ -136,9 +119,9 @@ async def sarna_get_subcategories(
     Key categories: BattleMechs, Planets, Characters, Factions, Weapons,
     Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands
     """
-    client = _get_client()
+    wiki = ctx.request_context.lifespan_context["wiki"]
     try:
-        result = await client.get_category_members(
+        result = await wiki.get_category_members(
             category=category,
             limit=100,
             cmtype="subcat",
@@ -173,6 +156,7 @@ async def sarna_page_categories(
         Field(description="Exact wiki page title (e.g. 'Atlas', 'Timber Wolf (Mad Cat)', 'Clan Wolf')."),
     ],
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """List all categories a Sarna wiki page belongs to.
 
@@ -183,9 +167,9 @@ async def sarna_page_categories(
     Key categories: BattleMechs, Planets, Characters, Factions, Weapons,
     Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands
     """
-    client = _get_client()
+    wiki = ctx.request_context.lifespan_context["wiki"]
     try:
-        page = await client.get_page_properties(title, props=["categories"])
+        page = await wiki.get_page_properties(title, props=["categories"])
     except RuntimeError as exc:
         return (
             f"Could not retrieve categories for **{title}**: {exc}\n\n"

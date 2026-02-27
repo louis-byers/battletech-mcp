@@ -4,10 +4,10 @@ import json
 import re
 from typing import Annotated, Literal
 
+from mcp.server.fastmcp import Context
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import (
     ResponseFormat,
@@ -22,20 +22,6 @@ from sarna_mcp.utils.parser import (
     wikitext_to_plain,
 )
 from sarna_mcp.utils.html_to_text import strip_html
-
-# ---------------------------------------------------------------------------
-# Shared client instance (created lazily on first use)
-# ---------------------------------------------------------------------------
-
-_client: MediaWikiClient | None = None
-
-
-def _get_client() -> MediaWikiClient:
-    global _client
-    if _client is None:
-        _client = MediaWikiClient()
-    return _client
-
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -76,6 +62,7 @@ async def sarna_search(
     query: Annotated[str, Field(description="Search terms to look up in the Sarna BattleTech wiki.")],
     limit: Annotated[int, Field(default=10, ge=1, le=50, description="Maximum number of results to return (1–50).")] = 10,
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """Full-text search across 65,000+ Sarna.net BattleTech wiki articles.
 
@@ -87,9 +74,9 @@ async def sarna_search(
     (e.g. "what pages start with 'Atlas'?"). Use this tool when you want
     relevance-ranked results for a concept, event, or description.
     """
-    client = _get_client()
+    wiki = ctx.request_context.lifespan_context["wiki"]
     try:
-        results = await client.search(query, limit=limit)
+        results = await wiki.search(query, limit=limit)
     except RuntimeError as exc:
         return f"Search failed: {exc}"
 
@@ -123,6 +110,7 @@ async def sarna_get_page(
         ),
     ] = "summary",
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """Retrieve a Sarna.net BattleTech wiki article.
 
@@ -143,9 +131,9 @@ async def sarna_get_page(
     If the page title is uncertain, run `sarna_search` or `sarna_opensearch`
     first to confirm the exact title.
     """
-    client = _get_client()
+    wiki = ctx.request_context.lifespan_context["wiki"]
     try:
-        article = await client.get_article(title)
+        article = await wiki.get_article(title)
     except RuntimeError as exc:
         return (
             f"Could not retrieve page **{title}**: {exc}\n\n"
@@ -205,6 +193,7 @@ async def sarna_opensearch(
     query: Annotated[str, Field(description="Partial or full page title to look up.")],
     limit: Annotated[int, Field(default=10, ge=1, le=20, description="Maximum number of title suggestions to return (1–20).")] = 10,
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """Autocomplete-style title search on the Sarna BattleTech wiki.
 
@@ -217,9 +206,9 @@ async def sarna_opensearch(
     "what is the correct title?" questions. Use `sarna_search` when you
     want relevance-ranked results across article content.
     """
-    client = _get_client()
+    wiki = ctx.request_context.lifespan_context["wiki"]
     try:
-        titles = await client.opensearch(query, limit=limit)
+        titles = await wiki.opensearch(query, limit=limit)
     except RuntimeError as exc:
         return f"Opensearch failed: {exc}"
 

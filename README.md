@@ -1,0 +1,188 @@
+# Sarna BattleTech MCP Server
+
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that gives Claude and other LLM clients direct access to the **[Sarna.net](https://www.sarna.net/) BattleTech wiki** — 65,000+ articles covering BattleMechs, factions, planets, characters, technology, lore, and more.
+
+All data is fetched live from the Sarna.net MediaWiki API. No scraping, no authentication required for reads.
+
+---
+
+## Installation
+
+**Requirements:** Python 3.14+
+
+```bash
+# Clone the repo
+git clone https://github.com/your-org/battletech-mcp.git
+cd battletech-mcp
+
+# Install with pip (editable)
+pip install -e .
+
+# Or with uv
+uv sync
+```
+
+---
+
+## Running the Server
+
+```bash
+# Start with stdio transport (for Claude Desktop / Claude Code)
+python -m sarna_mcp
+
+# With verbose logging to stderr
+python -m sarna_mcp --verbose
+
+# With full debug logging
+python -m sarna_mcp --debug
+```
+
+---
+
+## Claude Desktop Configuration
+
+Add the following to your Claude Desktop config file:
+
+**macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "sarna": {
+      "command": "python",
+      "args": ["-m", "sarna_mcp"]
+    }
+  }
+}
+```
+
+If you installed via `uv`, use:
+
+```json
+{
+  "mcpServers": {
+    "sarna": {
+      "command": "uv",
+      "args": ["run", "--project", "/path/to/battletech-mcp", "python", "-m", "sarna_mcp"]
+    }
+  }
+}
+```
+
+---
+
+## Available Tools
+
+| Tool | Description |
+|------|-------------|
+| `sarna_search` | Full-text search across all 65,000+ wiki articles. Returns relevance-ranked results with excerpts. |
+| `sarna_opensearch` | Autocomplete-style title search. Fast way to confirm exact page titles or discover variants. |
+| `sarna_get_page` | Retrieve any wiki article. Supports `summary`, `full`, and `sections` formats. |
+| `sarna_get_mech` | Structured BattleMech data: tonnage, class, armament, engine, armor, battle value, manufacturer, overview. |
+| `sarna_get_planet` | Structured planet/star-system data: coordinates, star type, affiliation, population, HPG class, industries. |
+| `sarna_get_faction` | Structured faction/state data: founding year, capital world, ruler, military branch, overview. |
+| `sarna_get_character` | Structured character data: affiliation, rank, birth/death, associated units, biography. |
+| `sarna_list_category` | List pages in a wiki category (paginated). |
+| `sarna_get_subcategories` | List immediate subcategories of a wiki category. |
+| `sarna_page_categories` | List all categories a given page belongs to. |
+
+All tools accept an `output_format` parameter: `"markdown"` (default, human-readable) or `"json"` (structured, for programmatic use).
+
+### Key Categories
+
+`BattleMechs` · `Planets` · `Characters` · `Factions` · `Weapons` · `Combat Vehicles` · `DropShip classes` · `WarShip classes` · `Technology` · `Military Commands`
+
+---
+
+## Example Conversations
+
+### Looking up a BattleMech
+
+> **User:** Tell me about the Atlas BattleMech.
+>
+> **Claude** calls `sarna_get_mech("Atlas")` →
+> Returns: 100-ton Assault Mech, IS tech base, 330 XL Engine, 19 tons of armor, AC/20 + LRM-20 + SRM-6 × 2 + 4 Medium Lasers, BV 2.0: 1,897. Built by Defiance Industries on Hesperus II since 2755.
+
+### Searching for lore
+
+> **User:** What happened during the Battle of Tukayyid?
+>
+> **Claude** calls `sarna_search("Battle of Tukayyid")` →
+> Finds the article, then calls `sarna_get_page("Battle of Tukayyid", format="full")` →
+> Returns the full account of the 3052 battle where the ComStar Com Guards halted the Clan invasion.
+
+### Exploring a faction
+
+> **User:** What's the capital of the Draconis Combine and who rules it?
+>
+> **Claude** calls `sarna_get_faction("Draconis Combine")` →
+> Returns: Capital: Luthien, Ruler: Coordinator of the Draconis Combine, Government: Feudal Dictatorship, Military: Draconis Combine Mustered Soldiery (DCMS).
+
+### Browsing by category
+
+> **User:** List some Clan BattleMechs for me.
+>
+> **Claude** calls `sarna_get_subcategories("BattleMechs")` to find `Clan BattleMechs`,
+> then `sarna_list_category("Clan BattleMechs", limit=20)` →
+> Returns: Timber Wolf, Summoner, Dire Wolf, Warhawk, Nova Cat, Mad Dog, ...
+
+### Planet details
+
+> **User:** Where is Hesperus II and who controls it?
+>
+> **Claude** calls `sarna_get_planet("Hesperus II")` →
+> Returns: X/Y coordinates, Lyran Commonwealth affiliation, manufacturing center for BattleMechs (Defiance Industries), HPG class A, population data.
+
+---
+
+## Rate Limiting
+
+The server enforces a **1-request-per-second** rate limit to be a respectful client of Sarna's servers. All requests are read-only and unauthenticated. Please don't modify the rate limit — Sarna is a volunteer-run fan wiki and the community depends on it.
+
+If you run many queries in a session, the built-in throttling ensures you stay well within acceptable usage.
+
+---
+
+## Architecture
+
+- **Transport:** stdio (MCP standard, compatible with Claude Desktop and Claude Code)
+- **HTTP client:** `httpx.AsyncClient` managed via FastMCP lifespan (single shared connection)
+- **Wiki API:** Sarna.net MediaWiki API (`https://www.sarna.net/wiki/api.php`)
+- **Wikitext parsing:** `mwparserfromhell` for infobox and section extraction
+- **Framework:** [FastMCP](https://github.com/jlowin/fastmcp) with Pydantic input validation
+
+```
+src/sarna_mcp/
+├── server.py          # FastMCP instance + lifespan (HTTP client management)
+├── __main__.py        # Entry point (CLI flags, logging setup)
+├── api/
+│   ├── client.py      # MediaWikiClient (async, rate-limited)
+│   └── types.py       # Pydantic response models
+├── tools/
+│   ├── search.py      # sarna_search, sarna_get_page, sarna_opensearch
+│   ├── mech.py        # sarna_get_mech
+│   ├── planet.py      # sarna_get_planet
+│   ├── faction.py     # sarna_get_faction
+│   ├── character.py   # sarna_get_character
+│   └── category.py    # sarna_list_category, sarna_get_subcategories, sarna_page_categories
+└── utils/
+    ├── parser.py       # mwparserfromhell helpers (infobox, sections, see also)
+    ├── formatter.py    # Output formatting (markdown / json)
+    └── html_to_text.py # HTML → plain text conversion
+```
+
+---
+
+## Development
+
+```bash
+# Run tests
+pip install -e ".[dev]"
+pytest
+
+# Manual smoke test (requires network)
+python scripts/test_client.py
+```
+
+All logging goes to **stderr**; stdout is reserved for the MCP stdio protocol.

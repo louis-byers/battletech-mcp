@@ -2,6 +2,7 @@
 
 from typing import Annotated
 
+from mcp.server.fastmcp import Context
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
@@ -9,19 +10,6 @@ from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import ResponseFormat, format_structured_data
 from sarna_mcp.utils.parser import extract_infobox, extract_intro, extract_see_also
-
-# ---------------------------------------------------------------------------
-# Shared client instance (created lazily on first use)
-# ---------------------------------------------------------------------------
-
-_client: MediaWikiClient | None = None
-
-
-def _get_client() -> MediaWikiClient:
-    global _client
-    if _client is None:
-        _client = MediaWikiClient()
-    return _client
 
 
 # ---------------------------------------------------------------------------
@@ -73,21 +61,21 @@ _OUTPUT_FORMAT_FIELD = Field(
 # Helpers
 # ---------------------------------------------------------------------------
 
-async def _resolve_article(client: MediaWikiClient, name: str):
+async def _resolve_article(wiki: MediaWikiClient, name: str):
     """Fetch article by exact title; fall back to opensearch on failure."""
     try:
-        return await client.get_article(name)
+        return await wiki.get_article(name)
     except RuntimeError:
         pass
 
     try:
-        titles = await client.opensearch(name, limit=5)
+        titles = await wiki.opensearch(name, limit=5)
     except RuntimeError:
         return None
 
     for title in titles:
         try:
-            return await client.get_article(title)
+            return await wiki.get_article(title)
         except RuntimeError:
             continue
 
@@ -109,6 +97,7 @@ async def sarna_get_character(
         )),
     ],
     output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    ctx: Context = None,
 ) -> str:
     """Return structured data for a BattleTech character from Sarna.net.
 
@@ -121,8 +110,8 @@ async def sarna_get_character(
     Use `sarna_search` or `sarna_opensearch` to confirm the exact title
     if results are unexpected.
     """
-    client = _get_client()
-    article = await _resolve_article(client, name)
+    wiki = ctx.request_context.lifespan_context["wiki"]
+    article = await _resolve_article(wiki, name)
 
     if article is None:
         return (
