@@ -3,7 +3,7 @@
 {
   "name": "Python 3",
   // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-  "image": "mcr.microsoft.com/devcontainers/python:2-3.14-trixie",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13-bullseye",
   "features": {
     "ghcr.io/devcontainers/features/git:1": {}
   },
@@ -12,7 +12,7 @@
   // "forwardPorts": [],
 
   // Use 'postCreateCommand' to run commands after the container is created.
-  "postCreateCommand": "pip install -e .",
+  "postCreateCommand": "pip install -e '.[dev]'",
 
   // Configure tool-specific properties.
   "customizations": {
@@ -34,6 +34,9 @@
         "editor.defaultFormatter": "ms-python.black-formatter",
         "editor.formatOnSave": true,
         "python.analysis.typeCheckingMode": "standard",
+        "python.testing.pytestArgs": ["tests"],
+        "python.testing.unittestEnabled": false,
+        "python.testing.pytestEnabled": true,
         "editor.codeActionsOnSave": {
           "source.organizeImports": "explicit",
           "source.unusedImports": "explicit",

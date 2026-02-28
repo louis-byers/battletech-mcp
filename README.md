@@ -8,7 +8,7 @@ All data is fetched live from the Sarna.net MediaWiki API. No scraping, no authe
 
 ## Installation
 
-**Requirements:** Python 3.14+
+**Requirements:** Python 3.13+
 
 ```bash
 # Clone the repo
@@ -39,6 +39,38 @@ python -m sarna_mcp --debug
 
 ---
 
+## Docker
+
+Build the image:
+
+```bash
+docker build -t sarna_mcp .
+```
+
+Run standalone to verify it starts:
+
+```bash
+docker run -i --rm sarna_mcp
+```
+
+`-i` keeps stdin open (required for the MCP stdio transport); `--rm` removes the container when it exits.
+
+---
+
+## Claude Code Configuration
+
+The repo ships two example `.mcp.json` files. Copy the one matching your setup to activate it:
+
+```bash
+# Python — run after: pip install -e .
+cp .mcp.json.python-example .mcp.json
+
+# Docker — run after: docker build -t sarna_mcp .
+cp .mcp.json.docker-example .mcp.json
+```
+
+---
+
 ## Claude Desktop Configuration
 
 Add the following to your Claude Desktop config file:
@@ -65,6 +97,19 @@ If you installed via `uv`, use:
     "sarna": {
       "command": "uv",
       "args": ["run", "--project", "/path/to/battletech-mcp", "python", "-m", "sarna_mcp"]
+    }
+  }
+}
+```
+
+If you prefer Docker (build the image first with `docker build -t sarna_mcp .`):
+
+```json
+{
+  "mcpServers": {
+    "sarna": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "sarna_mcp"]
     }
   }
 }

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sarna": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "sarna_mcp"]
+    }
+  }
+}

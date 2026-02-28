@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sarna": {
+      "command": "python",
+      "args": ["-m", "sarna_mcp"]
+    }
+  }
+}
