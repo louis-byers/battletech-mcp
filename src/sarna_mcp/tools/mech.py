@@ -9,17 +9,13 @@ from pydantic import Field
 
 from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.server import mcp
-from sarna_mcp.utils.formatter import (
-    ResponseFormat,
-    format_structured_data,
-)
+from sarna_mcp.utils.formatter import ResponseFormat, format_structured_data
 from sarna_mcp.utils.parser import (
     extract_infobox,
     extract_intro,
     extract_section_headings,
     extract_see_also,
 )
-
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -41,6 +37,7 @@ _SKIP_FIELDS = frozenset({"image", "feet", "comsys", "T&T", "year reference"})
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _split_manufacturers(raw: str) -> list[str]:
     """Split a manufacturer field on `----` separators and clean each entry."""
@@ -79,7 +76,13 @@ async def _resolve_article(wiki: MediaWikiClient, name: str):
     return None
 
 
-def _build_mech_markdown(article_title: str, infobox: dict, intro: str, see_also: list[str], has_variants: bool) -> str:
+def _build_mech_markdown(
+    article_title: str,
+    infobox: dict,
+    intro: str,
+    see_also: list[str],
+    has_variants: bool,
+) -> str:
     """Build the mech-specific Markdown output (custom layout)."""
     lines: list[str] = [f"# {article_title}\n"]
 
@@ -156,7 +159,9 @@ def _build_mech_markdown(article_title: str, infobox: dict, intro: str, see_also
 
     # --- Variants hint ---
     if has_variants:
-        lines.append("\n*This article includes a Variants section with additional configurations.*")
+        lines.append(
+            "\n*This article includes a Variants section with additional configurations.*"
+        )
 
     # --- Overview (intro text) ---
     if intro:
@@ -188,13 +193,16 @@ _OUTPUT_FORMAT_FIELD = Field(
 async def sarna_get_mech(
     name: Annotated[
         str,
-        Field(description=(
-            "BattleMech name to look up (e.g. 'Atlas', 'Timber Wolf', 'Mad Cat', "
-            "'Warhammer'). Partial names and alternate names are accepted — the tool "
-            "will try to find the best-matching article."
-        )),
+        Field(
+            description=(
+                "BattleMech name to look up (e.g. 'Atlas', 'Timber Wolf', 'Mad Cat', "
+                "'Warhammer'). Partial names and alternate names are accepted — the tool "
+                "will try to find the best-matching article."
+            )
+        ),
     ],
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """Return structured data for a BattleMech from the Sarna.net wiki.
@@ -224,7 +232,9 @@ async def sarna_get_mech(
         intro = extract_intro(article.wikitext)
         if output_format == "json":
             return format_structured_data(
-                article.title, {}, "json",
+                article.title,
+                {},
+                "json",
                 overview=intro or "",
                 see_also=see_also,
             )
@@ -240,10 +250,14 @@ async def sarna_get_mech(
 
     if output_format == "json":
         return format_structured_data(
-            article.title, infobox, "json",
+            article.title,
+            infobox,
+            "json",
             overview=intro[:2_000] if intro else "",
             see_also=see_also,
             skip_fields=_SKIP_FIELDS,
         )
 
-    return _build_mech_markdown(article.title, infobox, intro or "", see_also, has_variants)
+    return _build_mech_markdown(
+        article.title, infobox, intro or "", see_also, has_variants
+    )

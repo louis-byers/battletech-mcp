@@ -33,21 +33,30 @@ _OUTPUT_FORMAT_FIELD = Field(
 # Tools
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_list_category(
     category: Annotated[
         str,
-        Field(description='Category name without "Category:" prefix (e.g. "BattleMechs", "Planets").'),
+        Field(
+            description='Category name without "Category:" prefix (e.g. "BattleMechs", "Planets").'
+        ),
     ],
     limit: Annotated[
         int,
-        Field(default=20, ge=1, le=100, description="Number of pages to return (1–100)."),
+        Field(
+            default=20, ge=1, le=100, description="Number of pages to return (1–100)."
+        ),
     ] = 20,
     continue_from: Annotated[
         Optional[str],
-        Field(default=None, description="Pagination token from a previous call's `next_continue` value."),
+        Field(
+            default=None,
+            description="Pagination token from a previous call's `next_continue` value.",
+        ),
     ] = None,
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """List pages belonging to a Sarna wiki category.
@@ -72,7 +81,9 @@ async def sarna_list_category(
 
     if not result.members:
         if output_format == "json":
-            return json.dumps({"category": category, "members": [], "next_continue": None})
+            return json.dumps(
+                {"category": category, "members": [], "next_continue": None}
+            )
         return f"No pages found in category **{category}**."
 
     titles = [m.title for m in result.members]
@@ -105,9 +116,12 @@ async def sarna_list_category(
 async def sarna_get_subcategories(
     category: Annotated[
         str,
-        Field(description='Category name without "Category:" prefix (e.g. "BattleMechs", "Planets").'),
+        Field(
+            description='Category name without "Category:" prefix (e.g. "BattleMechs", "Planets").'
+        ),
     ],
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """List the immediate subcategories of a Sarna wiki category.
@@ -138,7 +152,8 @@ async def sarna_get_subcategories(
 
     if output_format == "json":
         return json.dumps(
-            {"category": category, "count": len(subcats), "subcategories": subcats},
+            {"category": category, "count": len(
+                subcats), "subcategories": subcats},
             ensure_ascii=False,
             indent=2,
         )
@@ -153,9 +168,12 @@ async def sarna_get_subcategories(
 async def sarna_page_categories(
     title: Annotated[
         str,
-        Field(description="Exact wiki page title (e.g. 'Atlas', 'Timber Wolf (Mad Cat)', 'Clan Wolf')."),
+        Field(
+            description="Exact wiki page title (e.g. 'Atlas', 'Timber Wolf (Mad Cat)', 'Clan Wolf')."
+        ),
     ],
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """List all categories a Sarna wiki page belongs to.

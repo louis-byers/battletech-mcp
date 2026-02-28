@@ -35,6 +35,7 @@ _SEE_ALSO_MAX = 8  # cap how many see-also links we include
 # Token / truncation helpers
 # ---------------------------------------------------------------------------
 
+
 def estimate_tokens(text: str) -> int:
     """Rough token count: one token ≈ 4 characters."""
     return len(text) // _CHARS_PER_TOKEN
@@ -51,6 +52,7 @@ def truncate(text: str, max_chars: int) -> tuple[str, bool]:
 # See-also helpers
 # ---------------------------------------------------------------------------
 
+
 def _see_also_md(see_also: list[str]) -> str:
     if not see_also:
         return ""
@@ -65,6 +67,7 @@ def _see_also_json(see_also: list[str]) -> list[str]:
 # ---------------------------------------------------------------------------
 # format_search_results
 # ---------------------------------------------------------------------------
+
 
 def format_search_results(
     results: list[dict[str, Any]],
@@ -101,6 +104,7 @@ def format_search_results(
 # ---------------------------------------------------------------------------
 # format_page_content
 # ---------------------------------------------------------------------------
+
 
 def format_page_content(
     title: str,
@@ -147,6 +151,7 @@ def format_page_content(
 # format_structured_data
 # ---------------------------------------------------------------------------
 
+
 def format_structured_data(
     title: str,
     data: dict[str, str],
@@ -173,7 +178,8 @@ def format_structured_data(
     _skip_lower = {f.lower() for f in skip_fields}
 
     if fmt == "json":
-        clean = {k: v for k, v in data.items() if v and k.lower() not in _skip_lower}
+        clean = {k: v for k, v in data.items() if v and k.lower()
+                 not in _skip_lower}
         return json.dumps(
             {
                 "title": title,
@@ -204,6 +210,7 @@ def format_structured_data(
 # ---------------------------------------------------------------------------
 # Misc helpers kept from the original module
 # ---------------------------------------------------------------------------
+
 
 def to_json(data: Any, *, indent: int = 2) -> str:
     return json.dumps(data, ensure_ascii=False, indent=indent)

@@ -88,9 +88,7 @@ class MediaWikiClient:
             )
         return data
 
-    async def _paginate(
-        self, max_pages: int = 5, **params: object
-    ) -> list[dict]:
+    async def _paginate(self, max_pages: int = 5, **params: object) -> list[dict]:
         """Collect raw API response dicts following MediaWiki `continue` tokens.
 
         Stops after *max_pages* round-trips to avoid runaway pagination.
@@ -187,8 +185,10 @@ class MediaWikiClient:
         Pass the returned ``continue_from`` token back to fetch the next page.
         """
         # Ensure the canonical Category: prefix
-        cm_title = category if category.startswith(
-            "Category:") else f"Category:{category}"
+        cm_title = (
+            category if category.startswith(
+                "Category:") else f"Category:{category}"
+        )
         params: dict[str, object] = {
             "action": "query",
             "list": "categorymembers",
@@ -206,14 +206,10 @@ class MediaWikiClient:
             CategoryMember(**m)
             for m in data.get("query", {}).get("categorymembers", [])
         ]
-        next_token: str | None = (
-            data.get("continue", {}).get("cmcontinue")
-        )
+        next_token: str | None = data.get("continue", {}).get("cmcontinue")
         return CategoryResult(members=members, continue_from=next_token)
 
-    async def get_page_properties(
-        self, title: str, props: list[str]
-    ) -> dict:
+    async def get_page_properties(self, title: str, props: list[str]) -> dict:
         """Fetch arbitrary page *props* (e.g. ``["categories", "links", "images"]``).
 
         Returns the raw ``query.pages[0]`` dict for flexibility.

@@ -3,15 +3,12 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
-
 from sarna_mcp.api.types import CategoryMember, CategoryResult
 from sarna_mcp.tools.category import (
     sarna_get_subcategories,
     sarna_list_category,
     sarna_page_categories,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -24,8 +21,11 @@ def _make_ctx(wiki: AsyncMock) -> MagicMock:
     return ctx
 
 
-def _category_result(titles: list[str], continue_from: str | None = None) -> CategoryResult:
-    members = [CategoryMember(title=t, ns=0, pageid=i) for i, t in enumerate(titles, 1)]
+def _category_result(
+    titles: list[str], continue_from: str | None = None
+) -> CategoryResult:
+    members = [CategoryMember(title=t, ns=0, pageid=i)
+               for i, t in enumerate(titles, 1)]
     return CategoryResult(members=members, continue_from=continue_from)
 
 
@@ -37,14 +37,16 @@ def _category_result(titles: list[str], continue_from: str | None = None) -> Cat
 class TestSarnaListCategory:
     async def test_success_markdown(self):
         wiki = AsyncMock()
-        wiki.get_category_members.return_value = _category_result(["Atlas", "Banshee"])
+        wiki.get_category_members.return_value = _category_result(
+            ["Atlas", "Banshee"])
         result = await sarna_list_category("Assault BattleMechs", ctx=_make_ctx(wiki))
         assert "Atlas" in result
         assert "Banshee" in result
 
     async def test_success_json(self):
         wiki = AsyncMock()
-        wiki.get_category_members.return_value = _category_result(["Atlas", "Banshee"])
+        wiki.get_category_members.return_value = _category_result(
+            ["Atlas", "Banshee"])
         result = await sarna_list_category(
             "Assault BattleMechs", output_format="json", ctx=_make_ctx(wiki)
         )
@@ -62,13 +64,17 @@ class TestSarnaListCategory:
     async def test_empty_members_json(self):
         wiki = AsyncMock()
         wiki.get_category_members.return_value = _category_result([])
-        result = await sarna_list_category("EmptyCat", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_list_category(
+            "EmptyCat", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["members"] == []
 
     async def test_continue_token_shown_in_markdown(self):
         wiki = AsyncMock()
-        wiki.get_category_members.return_value = _category_result(["Atlas"], continue_from="tok123")
+        wiki.get_category_members.return_value = _category_result(
+            ["Atlas"], continue_from="tok123"
+        )
         result = await sarna_list_category("BattleMechs", ctx=_make_ctx(wiki))
         assert "tok123" in result
         assert "has_more" in result
@@ -145,14 +151,17 @@ class TestSarnaPageCategories:
             "title": "Atlas",
             "categories": [{"title": "Category:BattleMechs"}],
         }
-        result = await sarna_page_categories("Atlas", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_page_categories(
+            "Atlas", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["page"] == "Atlas"
         assert "BattleMechs" in data["categories"]
 
     async def test_no_categories_markdown(self):
         wiki = AsyncMock()
-        wiki.get_page_properties.return_value = {"title": "Atlas", "categories": []}
+        wiki.get_page_properties.return_value = {
+            "title": "Atlas", "categories": []}
         result = await sarna_page_categories("Atlas", ctx=_make_ctx(wiki))
         assert "no visible categories" in result.lower() or "no" in result.lower()
 

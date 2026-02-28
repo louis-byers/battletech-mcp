@@ -3,11 +3,8 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
-
 from sarna_mcp.api.types import ArticleData, PageCategory, SearchResult
 from sarna_mcp.tools.search import sarna_get_page, sarna_opensearch, sarna_search
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -56,7 +53,9 @@ _ATLAS_ARTICLE = ArticleData(
 class TestSarnaSearch:
     async def test_success_markdown(self):
         wiki = AsyncMock()
-        wiki.search.return_value = [_search_result("Atlas", snippet="A 100-ton mech.", wordcount=500)]
+        wiki.search.return_value = [
+            _search_result("Atlas", snippet="A 100-ton mech.", wordcount=500)
+        ]
         result = await sarna_search("Atlas", ctx=_make_ctx(wiki))
         assert "Atlas" in result
         assert "A 100-ton mech." in result
@@ -106,7 +105,9 @@ class TestSarnaOpensearch:
     async def test_success_json(self):
         wiki = AsyncMock()
         wiki.opensearch.return_value = ["Atlas", "Atlas II"]
-        result = await sarna_opensearch("Atlas", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_opensearch(
+            "Atlas", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["count"] == 2
         assert "Atlas" in data["titles"]
@@ -140,7 +141,9 @@ class TestSarnaGetPage:
     async def test_summary_json_structure(self):
         wiki = AsyncMock()
         wiki.get_article.return_value = _ATLAS_ARTICLE
-        result = await sarna_get_page("Atlas", format="summary", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_get_page(
+            "Atlas", format="summary", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["title"] == "Atlas"
         assert "content" in data
@@ -155,7 +158,9 @@ class TestSarnaGetPage:
     async def test_sections_json_structure(self):
         wiki = AsyncMock()
         wiki.get_article.return_value = _ATLAS_ARTICLE
-        result = await sarna_get_page("Atlas", format="sections", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_get_page(
+            "Atlas", format="sections", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert "sections" in data
         assert any(s["title"] == "Description" for s in data["sections"])
@@ -178,7 +183,8 @@ class TestSarnaGetPage:
 
     async def test_page_not_found_returns_error(self):
         wiki = AsyncMock()
-        wiki.get_article.side_effect = RuntimeError("Page not found: 'NonExistent'")
+        wiki.get_article.side_effect = RuntimeError(
+            "Page not found: 'NonExistent'")
         result = await sarna_get_page("NonExistent", ctx=_make_ctx(wiki))
         assert "Could not retrieve" in result or "not found" in result.lower()
 

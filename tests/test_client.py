@@ -5,8 +5,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from sarna_mcp.api.client import MediaWikiClient
-from sarna_mcp.api.types import ArticleData, CategoryMember, CategoryResult, PageContent, SearchResult
-
+from sarna_mcp.api.types import (
+    ArticleData,
+    CategoryMember,
+    CategoryResult,
+    PageContent,
+    SearchResult,
+)
 
 # ---------------------------------------------------------------------------
 # Fixture: client with mocked _get
@@ -32,8 +37,20 @@ class TestSearch:
         client._get.return_value = {
             "query": {
                 "search": [
-                    {"title": "Atlas", "pageid": 1, "snippet": "A mech.", "size": 100, "wordcount": 50},
-                    {"title": "Atlas II", "pageid": 2, "snippet": "", "size": 50, "wordcount": 20},
+                    {
+                        "title": "Atlas",
+                        "pageid": 1,
+                        "snippet": "A mech.",
+                        "size": 100,
+                        "wordcount": 50,
+                    },
+                    {
+                        "title": "Atlas II",
+                        "pageid": 2,
+                        "snippet": "",
+                        "size": 50,
+                        "wordcount": 20,
+                    },
                 ]
             }
         }
@@ -51,7 +68,9 @@ class TestSearch:
 
     async def test_api_error_raises_runtime_error(self):
         client = _make_client()
-        client._get.side_effect = RuntimeError("MediaWiki API error [invalid]: bad request")
+        client._get.side_effect = RuntimeError(
+            "MediaWiki API error [invalid]: bad request"
+        )
         with pytest.raises(RuntimeError, match="MediaWiki API error"):
             await client.search("Atlas")
 
@@ -71,7 +90,12 @@ class TestSearch:
 class TestOpensearch:
     async def test_success_returns_title_list(self):
         client = _make_client()
-        client._get.return_value = ["Atlas", ["Atlas", "Atlas II", "Atlas (system)"], [], []]
+        client._get.return_value = [
+            "Atlas",
+            ["Atlas", "Atlas II", "Atlas (system)"],
+            [],
+            [],
+        ]
         results = await client.opensearch("Atlas")
         assert results == ["Atlas", "Atlas II", "Atlas (system)"]
 
@@ -101,7 +125,10 @@ class TestGetPage:
                 "title": "Atlas",
                 "pageid": 1,
                 "text": "<p>The Atlas is a mech.</p>",
-                "categories": [{"category": "BattleMechs"}, {"category": "Assault_BattleMechs"}],
+                "categories": [
+                    {"category": "BattleMechs"},
+                    {"category": "Assault_BattleMechs"},
+                ],
             }
         }
         page = await client.get_page("Atlas")
@@ -205,9 +232,7 @@ class TestGetPageProperties:
     async def test_success_returns_page_dict(self):
         client = _make_client()
         client._get.return_value = {
-            "query": {
-                "pages": [{"title": "Atlas", "pageid": 1, "categories": []}]
-            }
+            "query": {"pages": [{"title": "Atlas", "pageid": 1, "categories": []}]}
         }
         page = await client.get_page_properties("Atlas", ["categories"])
         assert page["title"] == "Atlas"

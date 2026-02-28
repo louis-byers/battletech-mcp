@@ -8,15 +8,6 @@ A 1-second rate-limit delay is enforced by the client itself, so no manual
 sleep is needed between calls.
 """
 
-import asyncio
-import sys
-import textwrap
-import traceback
-
-# Make sure the package is importable when run from the repo root.
-sys.path.insert(0, "src")
-
-from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.api.types import (
     ArticleData,
     CategoryMember,
@@ -25,6 +16,13 @@ from sarna_mcp.api.types import (
     PageContent,
     SearchResult,
 )
+from sarna_mcp.api.client import MediaWikiClient
+import asyncio
+import sys
+import traceback
+
+# Make sure the package is importable when run from the repo root.
+sys.path.insert(0, "src")
 
 
 # ---------------------------------------------------------------------------
@@ -54,6 +52,7 @@ def _section(title: str) -> None:
 # ---------------------------------------------------------------------------
 # Individual checks
 # ---------------------------------------------------------------------------
+
 
 async def check_search(client: MediaWikiClient) -> None:
     _section("client.search()")
@@ -139,7 +138,8 @@ async def check_get_page(client: MediaWikiClient) -> None:
     else:
         _ok("categories non-empty", f"{len(page.categories)} categories")
         if not isinstance(page.categories[0], PageCategory):
-            _fail("category items are PageCategory", f"got {type(page.categories[0])}")
+            _fail("category items are PageCategory",
+                  f"got {type(page.categories[0])}")
         else:
             _ok("category items are PageCategory")
 
@@ -207,7 +207,8 @@ async def check_get_page_properties(client: MediaWikiClient) -> None:
     if "categories" in props:
         cats = props["categories"]
         if isinstance(cats, list) and cats:
-            _ok("categories list non-empty", f"{len(cats)} items, first: {cats[0]}")
+            _ok("categories list non-empty",
+                f"{len(cats)} items, first: {cats[0]}")
         else:
             _fail("categories list non-empty", f"got {cats!r}")
     else:
@@ -245,6 +246,7 @@ async def check_get_article(client: MediaWikiClient) -> None:
 # Error handling checks
 # ---------------------------------------------------------------------------
 
+
 async def check_error_handling(client: MediaWikiClient) -> None:
     _section("Error handling (non-existent page)")
     try:
@@ -253,12 +255,16 @@ async def check_error_handling(client: MediaWikiClient) -> None:
     except RuntimeError as exc:
         _ok("raises RuntimeError for missing page", str(exc)[:60])
     except Exception as exc:
-        _fail("raises RuntimeError for missing page", f"wrong exception type: {type(exc).__name__}: {exc}")
+        _fail(
+            "raises RuntimeError for missing page",
+            f"wrong exception type: {type(exc).__name__}: {exc}",
+        )
 
 
 # ---------------------------------------------------------------------------
 # Main runner
 # ---------------------------------------------------------------------------
+
 
 async def main() -> None:
     print("Sarna MCP — Smoke Test")

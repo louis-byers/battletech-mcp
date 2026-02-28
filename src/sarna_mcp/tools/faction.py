@@ -11,7 +11,6 @@ from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import ResponseFormat, format_structured_data
 from sarna_mcp.utils.parser import extract_infobox, extract_intro, extract_see_also
 
-
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -22,7 +21,8 @@ _READ_ONLY = ToolAnnotations(
     openWorldHint=True,
 )
 
-_SKIP_FIELDS = frozenset({"image", "caption", "image_caption", "flag", "logo", "map"})
+_SKIP_FIELDS = frozenset(
+    {"image", "caption", "image_caption", "flag", "logo", "map"})
 
 # Human-friendly labels for common faction infobox fields
 _FIELD_LABELS: dict[str, str] = {
@@ -62,6 +62,7 @@ _OUTPUT_FORMAT_FIELD = Field(
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 async def _resolve_article(wiki: MediaWikiClient, name: str):
     """Fetch article by exact title; fall back to opensearch on failure."""
     try:
@@ -87,17 +88,21 @@ async def _resolve_article(wiki: MediaWikiClient, name: str):
 # Tool
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_get_faction(
     name: Annotated[
         str,
-        Field(description=(
-            "Faction or state name to look up (e.g. 'Lyran Commonwealth', "
-            "'Clan Wolf', 'Federated Suns', 'Free Worlds League'). "
-            "Partial names are accepted."
-        )),
+        Field(
+            description=(
+                "Faction or state name to look up (e.g. 'Lyran Commonwealth', "
+                "'Clan Wolf', 'Federated Suns', 'Free Worlds League'). "
+                "Partial names are accepted."
+            )
+        ),
     ],
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """Return structured data for a BattleTech faction or state from Sarna.net.

@@ -1,7 +1,6 @@
 """Search and lookup tools — full-text search, page retrieval, and autocomplete."""
 
 import json
-import re
 from typing import Annotated, Literal
 
 from mcp.server.fastmcp import Context
@@ -15,20 +14,20 @@ from sarna_mcp.utils.formatter import (
     format_search_results,
     truncate,
 )
+from sarna_mcp.utils.html_to_text import strip_html
 from sarna_mcp.utils.parser import (
     extract_intro,
     extract_section_headings,
     extract_see_also,
     wikitext_to_plain,
 )
-from sarna_mcp.utils.html_to_text import strip_html
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
-_SUMMARY_MAX = 3_000   # ~750 tokens
-_FULL_MAX = 16_000     # ~4 000 tokens
+_SUMMARY_MAX = 3_000  # ~750 tokens
+_FULL_MAX = 16_000  # ~4 000 tokens
 
 _READ_ONLY = ToolAnnotations(
     readOnlyHint=True,
@@ -49,19 +48,35 @@ _OUTPUT_FORMAT_FIELD = Field(
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _category_names(categories: list) -> list[str]:
-    return [c.title.replace("_", " ").removeprefix("Category:") for c in categories[:10]]
+    return [
+        c.title.replace("_", " ").removeprefix("Category:") for c in categories[:10]
+    ]
 
 
 # ---------------------------------------------------------------------------
 # Tools
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_search(
-    query: Annotated[str, Field(description="Search terms to look up in the Sarna BattleTech wiki.")],
-    limit: Annotated[int, Field(default=10, ge=1, le=50, description="Maximum number of results to return (1–50).")] = 10,
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    query: Annotated[
+        str, Field(
+            description="Search terms to look up in the Sarna BattleTech wiki.")
+    ],
+    limit: Annotated[
+        int,
+        Field(
+            default=10,
+            ge=1,
+            le=50,
+            description="Maximum number of results to return (1–50).",
+        ),
+    ] = 10,
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """Full-text search across 65,000+ Sarna.net BattleTech wiki articles.
@@ -81,7 +96,11 @@ async def sarna_search(
         return f"Search failed: {exc}"
 
     if not results:
-        return f"No results found for **{query}**." if output_format == "markdown" else json.dumps({"query": query, "count": 0, "results": []})
+        return (
+            f"No results found for **{query}**."
+            if output_format == "markdown"
+            else json.dumps({"query": query, "count": 0, "results": []})
+        )
 
     result_dicts = [
         {
@@ -97,7 +116,12 @@ async def sarna_search(
 
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_get_page(
-    title: Annotated[str, Field(description="Exact wiki page title (e.g. 'Atlas', 'Timber Wolf (Mad Cat)', 'Clan Wolf').")],
+    title: Annotated[
+        str,
+        Field(
+            description="Exact wiki page title (e.g. 'Atlas', 'Timber Wolf (Mad Cat)', 'Clan Wolf')."
+        ),
+    ],
     format: Annotated[
         Literal["summary", "full", "sections"],
         Field(
@@ -109,7 +133,8 @@ async def sarna_get_page(
             ),
         ),
     ] = "summary",
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """Retrieve a Sarna.net BattleTech wiki article.
@@ -151,9 +176,7 @@ async def sarna_get_page(
                 {
                     "title": article.title,
                     "categories": categories,
-                    "sections": [
-                        {"level": lvl, "title": t} for lvl, t in headings
-                    ],
+                    "sections": [{"level": lvl, "title": t} for lvl, t in headings],
                     "see_also": see_also[:8],
                 },
                 ensure_ascii=False,
@@ -175,24 +198,41 @@ async def sarna_get_page(
         intro = extract_intro(wikitext) or wikitext_to_plain(wikitext)
         body, truncated = truncate(intro, _SUMMARY_MAX)
         return format_page_content(
-            article.title, body, categories, output_format,
-            truncated=truncated, see_also=see_also,
+            article.title,
+            body,
+            categories,
+            output_format,
+            truncated=truncated,
+            see_also=see_also,
         )
 
     # format == "full"
     plain = wikitext_to_plain(wikitext)
     body, truncated = truncate(plain, _FULL_MAX)
     return format_page_content(
-        article.title, body, categories, output_format,
-        truncated=truncated, see_also=see_also,
+        article.title,
+        body,
+        categories,
+        output_format,
+        truncated=truncated,
+        see_also=see_also,
     )
 
 
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_opensearch(
     query: Annotated[str, Field(description="Partial or full page title to look up.")],
-    limit: Annotated[int, Field(default=10, ge=1, le=20, description="Maximum number of title suggestions to return (1–20).")] = 10,
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    limit: Annotated[
+        int,
+        Field(
+            default=10,
+            ge=1,
+            le=20,
+            description="Maximum number of title suggestions to return (1–20).",
+        ),
+    ] = 10,
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """Autocomplete-style title search on the Sarna BattleTech wiki.

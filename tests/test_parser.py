@@ -1,6 +1,5 @@
 """Unit tests for sarna_mcp.utils.parser."""
 
-import pytest
 
 from sarna_mcp.utils.parser import (
     _clean_infobox_value,
@@ -13,10 +12,10 @@ from sarna_mcp.utils.parser import (
     wikitext_to_plain,
 )
 
-
 # ---------------------------------------------------------------------------
 # _clean_infobox_value
 # ---------------------------------------------------------------------------
+
 
 class TestCleanInfoboxValue:
     def test_strips_ref_open_close(self):
@@ -173,7 +172,8 @@ HEADINGLESS_WIKITEXT = "Just plain text, no headings at all."
 class TestExtractSections:
     def test_intro_section_level_zero(self):
         sections = extract_sections(SECTIONED_WIKITEXT)
-        intro = next((s for s in sections if s["title"] == "Introduction"), None)
+        intro = next(
+            (s for s in sections if s["title"] == "Introduction"), None)
         assert intro is not None
         assert intro["level"] == 0
 
@@ -192,7 +192,8 @@ class TestExtractSections:
 
     def test_level_three_subsection(self):
         sections = extract_sections(SECTIONED_WIKITEXT)
-        variants = next((s for s in sections if s["title"] == "Variants"), None)
+        variants = next(
+            (s for s in sections if s["title"] == "Variants"), None)
         assert variants is not None
         assert variants["level"] == 3
 
@@ -220,6 +221,7 @@ class TestExtractSections:
 # extract_intro
 # ---------------------------------------------------------------------------
 
+
 class TestExtractIntro:
     def test_returns_text_before_first_heading(self):
         wikitext = "Intro paragraph.\n== Section ==\nSection text."
@@ -245,6 +247,7 @@ class TestExtractIntro:
 # extract_section_headings
 # ---------------------------------------------------------------------------
 
+
 class TestExtractSectionHeadings:
     def test_returns_level_and_title(self):
         wikitext = "== Foo ==\n=== Bar ===\n== Baz =="
@@ -258,6 +261,7 @@ class TestExtractSectionHeadings:
 # ---------------------------------------------------------------------------
 # wikitext_to_plain
 # ---------------------------------------------------------------------------
+
 
 class TestWikitextToPlain:
     def test_renders_headings_as_markdown(self):

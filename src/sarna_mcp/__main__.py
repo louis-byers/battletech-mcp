@@ -11,7 +11,8 @@ def main() -> None:
         description="MCP server for the Sarna.net BattleTech wiki",
     )
     parser.add_argument(
-        "--verbose", "-v",
+        "--verbose",
+        "-v",
         action="store_true",
         help="Enable INFO-level logging to stderr.",
     )

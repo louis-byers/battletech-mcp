@@ -3,13 +3,10 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
-
 from sarna_mcp.api.types import ArticleData, PageCategory
 from sarna_mcp.tools.character import sarna_get_character
 from sarna_mcp.tools.faction import sarna_get_faction
 from sarna_mcp.tools.planet import sarna_get_planet
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -102,7 +99,9 @@ class TestSarnaGetPlanet:
     async def test_found_json_structure(self):
         wiki = AsyncMock()
         wiki.get_article.return_value = _TERRA_ARTICLE
-        result = await sarna_get_planet("Terra", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_get_planet(
+            "Terra", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["title"] == "Terra"
         assert "data" in data
@@ -137,7 +136,9 @@ class TestSarnaGetFaction:
     async def test_found_json_structure(self):
         wiki = AsyncMock()
         wiki.get_article.return_value = _LYRAN_ARTICLE
-        result = await sarna_get_faction("Lyran Commonwealth", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_get_faction(
+            "Lyran Commonwealth", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["title"] == "Lyran Commonwealth"
         assert "data" in data
@@ -196,4 +197,6 @@ class TestSarnaGetCharacter:
         wiki.get_article.return_value = _NO_INFOBOX_ARTICLE
         result = await sarna_get_character("Unknown Entity", ctx=_make_ctx(wiki))
         # Should still return something (overview prose)
-        assert "Unknown Entity" in result or "prose" in result.lower() or len(result) > 0
+        assert (
+            "Unknown Entity" in result or "prose" in result.lower() or len(result) > 0
+        )

@@ -3,11 +3,8 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
-
 from sarna_mcp.api.types import ArticleData, PageCategory
 from sarna_mcp.tools.mech import _build_mech_markdown, _resolve_article, sarna_get_mech
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -83,11 +80,13 @@ class TestBuildMechMarkdown:
     }
 
     def test_includes_title_heading(self):
-        result = _build_mech_markdown("Atlas", self._FULL_INFOBOX, "", [], False)
+        result = _build_mech_markdown(
+            "Atlas", self._FULL_INFOBOX, "", [], False)
         assert "# Atlas" in result
 
     def test_includes_tonnage_and_class(self):
-        result = _build_mech_markdown("Atlas", self._FULL_INFOBOX, "", [], False)
+        result = _build_mech_markdown(
+            "Atlas", self._FULL_INFOBOX, "", [], False)
         assert "100 tons" in result
         assert "Assault" in result
 
@@ -97,13 +96,15 @@ class TestBuildMechMarkdown:
         assert "**Manufacturer:** Defiance Industries" in result
 
     def test_multiple_manufacturers_as_list(self):
-        result = _build_mech_markdown("Atlas", self._FULL_INFOBOX, "", [], False)
+        result = _build_mech_markdown(
+            "Atlas", self._FULL_INFOBOX, "", [], False)
         assert "**Manufacturers:**" in result
         assert "- Defiance Industries" in result
         assert "- Various" in result
 
     def test_armament_listed(self):
-        result = _build_mech_markdown("Atlas", self._FULL_INFOBOX, "", [], False)
+        result = _build_mech_markdown(
+            "Atlas", self._FULL_INFOBOX, "", [], False)
         assert "## Armament" in result
         assert "1x AC/20" in result
         assert "1x LRM-20" in result
@@ -123,7 +124,8 @@ class TestBuildMechMarkdown:
         assert "Fearsome mech." in result
 
     def test_see_also_footer(self):
-        result = _build_mech_markdown("Atlas", {}, "", ["Banshee", "King Crab"], False)
+        result = _build_mech_markdown(
+            "Atlas", {}, "", ["Banshee", "King Crab"], False)
         assert "Banshee" in result
         assert "King Crab" in result
 
@@ -144,7 +146,8 @@ class TestResolveArticle:
 
     async def test_falls_back_to_opensearch(self):
         wiki = AsyncMock()
-        wiki.get_article.side_effect = [RuntimeError("not found"), _ATLAS_ARTICLE]
+        wiki.get_article.side_effect = [
+            RuntimeError("not found"), _ATLAS_ARTICLE]
         wiki.opensearch.return_value = ["Atlas"]
         result = await _resolve_article(wiki, "atlas")
         assert result is not None
@@ -189,7 +192,9 @@ class TestSarnaGetMech:
     async def test_found_with_infobox_json(self):
         wiki = AsyncMock()
         wiki.get_article.return_value = _ATLAS_ARTICLE
-        result = await sarna_get_mech("Atlas", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_get_mech(
+            "Atlas", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["title"] == "Atlas"
         assert "mass" in data["data"]
@@ -204,7 +209,9 @@ class TestSarnaGetMech:
     async def test_found_without_infobox_json_fallback(self):
         wiki = AsyncMock()
         wiki.get_article.return_value = _NO_INFOBOX_ARTICLE
-        result = await sarna_get_mech("Foobar", output_format="json", ctx=_make_ctx(wiki))
+        result = await sarna_get_mech(
+            "Foobar", output_format="json", ctx=_make_ctx(wiki)
+        )
         data = json.loads(result)
         assert data["title"] == "Foobar"
         assert data["data"] == {}

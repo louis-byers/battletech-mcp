@@ -2,8 +2,6 @@
 
 import json
 
-import pytest
-
 from sarna_mcp.utils.formatter import (
     estimate_tokens,
     format_page_content,
@@ -13,7 +11,6 @@ from sarna_mcp.utils.formatter import (
     to_markdown_list,
     truncate,
 )
-
 
 # ---------------------------------------------------------------------------
 # estimate_tokens
@@ -68,23 +65,31 @@ class TestTruncate:
 
 
 _SAMPLE_RESULTS = [
-    {"title": "Atlas", "snippet": "A 100-ton assault BattleMech.", "wordcount": 500, "pageid": 1},
+    {
+        "title": "Atlas",
+        "snippet": "A 100-ton assault BattleMech.",
+        "wordcount": 500,
+        "pageid": 1,
+    },
     {"title": "Banshee", "snippet": "", "wordcount": 0, "pageid": 2},
 ]
 
 
 class TestFormatSearchResults:
     def test_markdown_with_query_header(self):
-        output = format_search_results(_SAMPLE_RESULTS, "markdown", query="Atlas")
+        output = format_search_results(
+            _SAMPLE_RESULTS, "markdown", query="Atlas")
         assert '## Search results for "Atlas"' in output
 
     def test_markdown_numbered_items(self):
-        output = format_search_results(_SAMPLE_RESULTS, "markdown", query="test")
+        output = format_search_results(
+            _SAMPLE_RESULTS, "markdown", query="test")
         assert "**1. Atlas**" in output
         assert "**2. Banshee**" in output
 
     def test_markdown_snippet_included(self):
-        output = format_search_results(_SAMPLE_RESULTS, "markdown", query="test")
+        output = format_search_results(
+            _SAMPLE_RESULTS, "markdown", query="test")
         assert "A 100-ton assault BattleMech." in output
 
     def test_markdown_no_query_no_query_header(self):
@@ -125,7 +130,9 @@ class TestFormatPageContent:
         assert "Body text." in output
 
     def test_markdown_categories_line(self):
-        output = format_page_content("Atlas", "Body.", ["BattleMechs", "Assault"], "markdown")
+        output = format_page_content(
+            "Atlas", "Body.", ["BattleMechs", "Assault"], "markdown"
+        )
         assert "**Categories:** BattleMechs, Assault" in output
 
     def test_markdown_no_categories_no_line(self):
@@ -133,17 +140,25 @@ class TestFormatPageContent:
         assert "**Categories:**" not in output
 
     def test_markdown_truncated_note_appended(self):
-        output = format_page_content("Atlas", "Body.", [], "markdown", truncated=True)
+        output = format_page_content(
+            "Atlas", "Body.", [], "markdown", truncated=True)
         assert "truncated" in output.lower()
 
     def test_markdown_see_also_appended(self):
-        output = format_page_content("Atlas", "Body.", [], "markdown", see_also=["Banshee"])
+        output = format_page_content(
+            "Atlas", "Body.", [], "markdown", see_also=["Banshee"]
+        )
         assert "See Also" in output
         assert "Banshee" in output
 
     def test_json_mode_structure(self):
         output = format_page_content(
-            "Atlas", "Body.", ["BattleMechs"], "json", truncated=True, see_also=["Banshee"]
+            "Atlas",
+            "Body.",
+            ["BattleMechs"],
+            "json",
+            truncated=True,
+            see_also=["Banshee"],
         )
         data = json.loads(output)
         assert data["title"] == "Atlas"
@@ -154,7 +169,8 @@ class TestFormatPageContent:
 
     def test_json_see_also_capped_at_eight(self):
         many = [f"Page{i}" for i in range(15)]
-        output = format_page_content("Atlas", "Body.", [], "json", see_also=many)
+        output = format_page_content(
+            "Atlas", "Body.", [], "json", see_also=many)
         data = json.loads(output)
         assert len(data["see_also"]) == 8
 
@@ -165,7 +181,8 @@ class TestFormatPageContent:
 
 
 class TestFormatStructuredData:
-    _DATA = {"mass": "100", "class": "Assault", "image": "atlas.png", "cost": ""}
+    _DATA = {"mass": "100", "class": "Assault",
+             "image": "atlas.png", "cost": ""}
 
     def test_markdown_title_heading(self):
         output = format_structured_data("Atlas", self._DATA, "markdown")
@@ -211,7 +228,9 @@ class TestFormatStructuredData:
         assert "## Summary" in output
 
     def test_json_mode_structure(self):
-        output = format_structured_data("Atlas", {"mass": "100"}, "json", overview="Bio.")
+        output = format_structured_data(
+            "Atlas", {"mass": "100"}, "json", overview="Bio."
+        )
         data = json.loads(output)
         assert data["title"] == "Atlas"
         assert data["data"]["mass"] == "100"
@@ -225,8 +244,10 @@ class TestFormatStructuredData:
 
     def test_json_skip_fields_applied(self):
         output = format_structured_data(
-            "Atlas", {"image": "x.png", "mass": "100"}, "json",
-            skip_fields=frozenset({"image"})
+            "Atlas",
+            {"image": "x.png", "mass": "100"},
+            "json",
+            skip_fields=frozenset({"image"}),
         )
         data = json.loads(output)
         assert "image" not in data["data"]

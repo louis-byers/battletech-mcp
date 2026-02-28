@@ -1,21 +1,23 @@
 """Unit tests for BattleMech tool helper functions."""
 
-import pytest
 
 from sarna_mcp.tools.mech import _parse_armament, _split_manufacturers
 
 
 class TestSplitManufacturers:
     def test_single_manufacturer(self):
-        assert _split_manufacturers("Defiance Industries") == ["Defiance Industries"]
+        assert _split_manufacturers("Defiance Industries") == [
+            "Defiance Industries"]
 
     def test_two_manufacturers(self):
         result = _split_manufacturers("Defiance Industries----Various")
         assert result == ["Defiance Industries", "Various"]
 
     def test_three_manufacturers(self):
-        result = _split_manufacturers("Defiance Industries----Various----Kallon Industries")
-        assert result == ["Defiance Industries", "Various", "Kallon Industries"]
+        result = _split_manufacturers(
+            "Defiance Industries----Various----Kallon Industries")
+        assert result == ["Defiance Industries",
+                          "Various", "Kallon Industries"]
 
     def test_strips_whitespace_around_parts(self):
         result = _split_manufacturers("  Defiance  ----  Various  ")
@@ -37,7 +39,8 @@ class TestParseArmament:
     def test_multiple_weapons(self):
         raw = "* 1x AC/20\n* 1x LRM-20\n* 1x SRM-4\n* 3x Medium Laser"
         result = _parse_armament(raw)
-        assert result == ["1x AC/20", "1x LRM-20", "1x SRM-4", "3x Medium Laser"]
+        assert result == ["1x AC/20", "1x LRM-20",
+                          "1x SRM-4", "3x Medium Laser"]
 
     def test_strips_bullet_asterisk(self):
         result = _parse_armament("* PPC")

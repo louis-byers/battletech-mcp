@@ -11,7 +11,6 @@ from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import ResponseFormat, format_structured_data
 from sarna_mcp.utils.parser import extract_infobox, extract_intro, extract_see_also
 
-
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -61,6 +60,7 @@ _OUTPUT_FORMAT_FIELD = Field(
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 async def _resolve_article(wiki: MediaWikiClient, name: str):
     """Fetch article by exact title; fall back to opensearch on failure."""
     try:
@@ -86,17 +86,21 @@ async def _resolve_article(wiki: MediaWikiClient, name: str):
 # Tool
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool(annotations=_READ_ONLY)
 async def sarna_get_character(
     name: Annotated[
         str,
-        Field(description=(
-            "Character name to look up (e.g. 'Hanse Davion', 'Natasha Kerensky', "
-            "'Aleksandr Kerensky'). Full names work best; partial names trigger "
-            "an opensearch fallback."
-        )),
+        Field(
+            description=(
+                "Character name to look up (e.g. 'Hanse Davion', 'Natasha Kerensky', "
+                "'Aleksandr Kerensky'). Full names work best; partial names trigger "
+                "an opensearch fallback."
+            )
+        ),
     ],
-    output_format: Annotated[ResponseFormat, _OUTPUT_FORMAT_FIELD] = "markdown",
+    output_format: Annotated[ResponseFormat,
+                             _OUTPUT_FORMAT_FIELD] = "markdown",
     ctx: Context = None,
 ) -> str:
     """Return structured data for a BattleTech character from Sarna.net.

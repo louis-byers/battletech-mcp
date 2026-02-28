@@ -11,15 +11,38 @@ from html.parser import HTMLParser
 
 # Void elements — no closing tag, so don't affect skip depth counter
 _VOID_TAGS = frozenset(
-    {"area", "base", "br", "col", "embed", "hr", "img",
-     "input", "link", "meta", "param", "source", "track", "wbr"}
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
 )
 
 # CSS class substrings that signal content to skip entirely (edit buttons,
 # footnote references, navboxes, TOC, image captions, etc.)
 _SKIP_CSS = frozenset(
-    {"mw-editsection", "reference", "noprint", "navbox",
-     "toc", "reflist", "thumbcaption", "magnify", "mw-cite-backlink"}
+    {
+        "mw-editsection",
+        "reference",
+        "noprint",
+        "navbox",
+        "toc",
+        "reflist",
+        "thumbcaption",
+        "magnify",
+        "mw-cite-backlink",
+    }
 )
 
 # Tags whose entire subtree is always discarded
@@ -27,12 +50,22 @@ _ALWAYS_SKIP_TAGS = frozenset({"script", "style", "noscript"})
 
 # Generic block-level containers (emit a blank line on open)
 _BLOCK_OPEN_TAGS = frozenset(
-    {"div", "section", "article", "blockquote", "aside",
-     "header", "footer", "main", "figure", "figcaption"}
+    {
+        "div",
+        "section",
+        "article",
+        "blockquote",
+        "aside",
+        "header",
+        "footer",
+        "main",
+        "figure",
+        "figcaption",
+    }
 )
 
 # Patterns used during post-processing
-_REF_NUMBERS = re.compile(r"\[\d+\]")   # stray [1] [23] etc.
+_REF_NUMBERS = re.compile(r"\[\d+\]")  # stray [1] [23] etc.
 _BLANK_LINES = re.compile(r"\n{3,}")
 _TRAILING_SPACES = re.compile(r"[ \t]+\n")
 
@@ -40,6 +73,7 @@ _TRAILING_SPACES = re.compile(r"[ \t]+\n")
 # ---------------------------------------------------------------------------
 # Markdown table renderer
 # ---------------------------------------------------------------------------
+
 
 def _render_md_table(rows: list[list[str]]) -> str:
     """Convert a 2-D list of cell strings to a Markdown table."""
@@ -55,7 +89,10 @@ def _render_md_table(rows: list[list[str]]) -> str:
 
     # Pad shorter rows and clean whitespace inside cells
     cleaned = [
-        [re.sub(r"\s+", " ", cell).strip() for cell in (row + [""] * (ncols - len(row)))]
+        [
+            re.sub(r"\s+", " ", cell).strip()
+            for cell in (row + [""] * (ncols - len(row)))
+        ]
         for row in rows
     ]
 
@@ -70,6 +107,7 @@ def _render_md_table(rows: list[list[str]]) -> str:
 # HTML parser
 # ---------------------------------------------------------------------------
 
+
 class _WikiParser(HTMLParser):
     """Convert MediaWiki-rendered HTML to Markdown-flavoured plain text."""
 
@@ -80,8 +118,8 @@ class _WikiParser(HTMLParser):
         self._skip: int = 0
         # Table state: stacks so nested tables work correctly
         self._table_rows: list[list[list[str]]] = []  # table → rows → cells
-        self._cur_row: list[list[str]] = []            # current row's cells
-        self._cur_cell: list[list[str]] = []           # current cell text parts
+        self._cur_row: list[list[str]] = []  # current row's cells
+        self._cur_cell: list[list[str]] = []  # current cell text parts
 
     # ------------------------------------------------------------------
     # Helpers
@@ -251,6 +289,7 @@ class _WikiParser(HTMLParser):
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def html_to_text(html: str) -> str:
     """Convert MediaWiki-rendered HTML to plain text with Markdown structure.

@@ -24,6 +24,7 @@ _HTML_TAG_RE = re.compile(r"<[^>]+>")
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 def _clean_infobox_value(raw: str) -> str:
     """Strip <ref> tags, remaining HTML, and wiki markup from an infobox value.
 
@@ -63,6 +64,7 @@ def _template_to_dict(template) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def extract_infobox(wikitext: str, template_name: str | None = None) -> dict[str, str]:
     """Return a flat {field: value} dict from the first matching infobox template.
@@ -110,11 +112,13 @@ def extract_sections(wikitext: str) -> list[dict]:
     def _flush() -> None:
         content = _clean("".join(content_parts))
         if content:
-            sections.append({
-                "level": current_level,
-                "title": current_title,
-                "content": content,
-            })
+            sections.append(
+                {
+                    "level": current_level,
+                    "title": current_title,
+                    "content": content,
+                }
+            )
         content_parts.clear()
 
     for node in wikicode.nodes:
@@ -175,10 +179,7 @@ def extract_section_headings(wikitext: str) -> list[tuple[int, str]]:
     Level 2 corresponds to ``== Section ==``, level 3 to ``=== Sub ===``, etc.
     """
     wikicode = mwparserfromhell.parse(wikitext)
-    return [
-        (h.level, h.title.strip_code().strip())
-        for h in wikicode.filter_headings()
-    ]
+    return [(h.level, h.title.strip_code().strip()) for h in wikicode.filter_headings()]
 
 
 def extract_see_also(wikitext: str) -> list[str]:

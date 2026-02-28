@@ -1,9 +1,7 @@
 """Unit tests for sarna_mcp.utils.html_to_text."""
 
-import pytest
 
 from sarna_mcp.utils.html_to_text import _render_md_table, html_to_text, strip_html
-
 
 # ---------------------------------------------------------------------------
 # strip_html
