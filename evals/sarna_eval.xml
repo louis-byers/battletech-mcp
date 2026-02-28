@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sarna MCP — Evaluation Questions
+  =================================
+  Each <qa_pair> is an independent, read-only question whose answer can be
+  verified against Sarna.net.  Answering well requires at least two tool
+  calls (typically a search/lookup followed by a detail fetch).
+
+  Tool coverage:
+    sarna_search       — Q1, Q5, Q8, Q9, Q10
+    sarna_opensearch   — Q1, Q3, Q7
+    sarna_get_page     — Q2, Q5, Q6, Q8, Q9
+    sarna_get_mech     — Q1, Q7, Q10
+    sarna_get_planet   — Q2, Q8
+    sarna_get_faction  — Q6
+    sarna_get_character — Q5
+    sarna_list_category / sarna_category_search — Q3, Q4
+-->
+<evaluation>
+
+  <!-- ── 1. Simple BattleMech stat lookup ─────────────────────────────── -->
+  <qa_pair id="1">
+    <question>What is the tonnage of the Atlas BattleMech?</question>
+    <!--
+      Expected tool path:
+        sarna_opensearch("Atlas") → confirm title is "Atlas"
+        sarna_get_mech("Atlas")   → read mass field from infobox
+    -->
+    <answer>100 tons</answer>
+    <notes>
+      The Atlas (AS7-D) is a 100-ton assault BattleMech introduced in 2755.
+      The mass field in the InfoBoxBattleMech template is authoritative.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 2. Faction capital planet ─────────────────────────────────────── -->
+  <qa_pair id="2">
+    <question>What planet is the capital of the Lyran Commonwealth?</question>
+    <!--
+      Expected tool path:
+        sarna_search("Lyran Commonwealth capital")
+        sarna_get_faction("Lyran Commonwealth") → capital field
+        sarna_get_planet("Tharkad")             → confirm it is the capital
+    -->
+    <answer>Tharkad</answer>
+    <notes>
+      Tharkad has been the capital of the Lyran Commonwealth (and later the
+      Lyran Alliance) throughout the Inner Sphere's history.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 3. Category browse ────────────────────────────────────────────── -->
+  <qa_pair id="3">
+    <question>Name five assault-class BattleMechs from the Sarna wiki.</question>
+    <!--
+      Expected tool path:
+        sarna_list_category("Assault BattleMechs", limit=5)
+        — OR —
+        sarna_opensearch("assault battlemech")
+        sarna_category_search("Assault BattleMechs")
+    -->
+    <answer>
+      Any five of: Atlas, Banshee, BattleMaster, Stalker, Zeus, Highlander,
+      Awesome, King Crab, Victor, Cyclops, Annihilator, Kodiak, Dire Wolf
+      (Daishi), Marauder II, Pillager, Thunder Hawk, Longbow, Devastator.
+      (Accept any five valid assault 'Mechs listed in Category:Assault BattleMechs.)
+    </answer>
+    <notes>
+      The category "Assault BattleMechs" on Sarna lists all assault-class
+      units.  Any five verifiable entries satisfy the question.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 4. Cross-reference: planet ↔ manufacturer ─────────────────────── -->
+  <qa_pair id="4">
+    <question>Which BattleMechs were manufactured on Hesperus II?</question>
+    <!--
+      Expected tool path:
+        sarna_get_planet("Hesperus II") → mentions Defiance Industries
+        sarna_search("manufactured Hesperus II BattleMech")
+        sarna_get_page("Defiance Industries") → product list
+    -->
+    <answer>
+      Defiance Industries on Hesperus II produced the Zeus, Hammerhands,
+      Hatchetman, Nightstar, Barghest, and several other designs.
+      (Accept any BattleMech whose manufacturer field names Hesperus II or
+      Defiance Industries on Hesperus II.)
+    </answer>
+    <notes>
+      Hesperus II is home to Defiance Industries, one of the largest
+      BattleMech manufacturers in the Inner Sphere.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 5. Character biography ────────────────────────────────────────── -->
+  <qa_pair id="5">
+    <question>Who was Aleksandr Kerensky and what was the Exodus?</question>
+    <!--
+      Expected tool path:
+        sarna_opensearch("Aleksandr Kerensky") → confirm title
+        sarna_get_character("Aleksandr Kerensky") OR sarna_get_page(...)
+        sarna_search("Exodus SLDF") for supporting context
+    -->
+    <answer>
+      Aleksandr Kerensky was the last Commanding General of the Star League
+      Defence Force (SLDF).  After the fall of the first Star League in 2781,
+      he led the bulk of the SLDF — approximately 1,300 WarShips and 5 million
+      soldiers — on the Exodus: a mass departure from the Inner Sphere into
+      the Deep Periphery, beyond the Periphery border.  The exiled SLDF
+      eventually became the Clans.
+    </answer>
+    <notes>
+      Core BattleTech lore.  The Exodus began in 2784; Kerensky died in 2801.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 6. Faction founding members ──────────────────────────────────── -->
+  <qa_pair id="6">
+    <question>List the founding member-states of the original Star League.</question>
+    <!--
+      Expected tool path:
+        sarna_opensearch("Star League") → confirm title
+        sarna_get_faction("Star League") OR sarna_get_page("Star League")
+        → founding members section
+    -->
+    <answer>
+      The Star League was founded in 2571 by the following member-states:
+      the Terran Hegemony (as founding hegemon), the Federated Suns,
+      the Lyran Commonwealth, the Free Worlds League, the Draconis Combine,
+      and the Capellan Confederation.  The Periphery realms (Taurian Concordat,
+      Outworlds Alliance, Magistracy of Canopus, and Rim Worlds Republic)
+      were associate members compelled to join, not founding signatories.
+    </answer>
+    <notes>
+      The six Great Houses plus the Terran Hegemony are the canonical founding
+      members of the Star League, established by the Founding Accords of 2571.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 7. Multi-hop: class + signature weapon ────────────────────────── -->
+  <qa_pair id="7">
+    <question>
+      What weight class is the Hunchback BattleMech, and what is its
+      signature weapon?
+    </question>
+    <!--
+      Expected tool path:
+        sarna_opensearch("Hunchback") → confirm title "Hunchback"
+        sarna_get_mech("Hunchback") → mass (50 tons = medium) + armament
+        → AC/20 in the right-torso hump
+    -->
+    <answer>
+      The Hunchback (HBK-4G) is a medium-class BattleMech weighing 50 tons.
+      Its signature weapon is an Autocannon/20 (AC/20) mounted in its
+      distinctive right-torso hump, capable of devastating short-range damage.
+    </answer>
+    <notes>
+      Medium class = 40–55 tons.  The AC/20 is the definitive feature of the
+      HBK-4G variant.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 8. Planet coordinates ─────────────────────────────────────────── -->
+  <qa_pair id="8">
+    <question>What are the coordinates of Terra in the Sarna star map?</question>
+    <!--
+      Expected tool path:
+        sarna_opensearch("Terra") → confirm title
+        sarna_get_planet("Terra") → x/y coordinates from infobox
+    -->
+    <answer>
+      Terra is located at coordinates X: 0.0, Y: 0.0 — it is the origin
+      point (0, 0) of the Inner Sphere coordinate system.
+    </answer>
+    <notes>
+      Terra (Earth/Sol) is defined as the 0,0 reference point for all
+      BattleTech star-system coordinates.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 9. Historical lore event ──────────────────────────────────────── -->
+  <qa_pair id="9">
+    <question>What happened during the Fourth Succession War?</question>
+    <!--
+      Expected tool path:
+        sarna_search("Fourth Succession War")
+        sarna_get_page("Fourth Succession War") format="summary"
+        sarna_get_page("Fourth Succession War") format="full" if needed
+    -->
+    <answer>
+      The Fourth Succession War (3028–3030) was a major conflict launched by
+      Hanse Davion of the Federated Suns and Melissa Steiner of the Lyran
+      Commonwealth, coordinated to coincide with their wedding.  The Federated
+      Suns and Lyran Commonwealth (acting as the Federated Commonwealth)
+      launched a two-front offensive against the Capellan Confederation and
+      the Draconis Combine.  The Capellan Confederation lost approximately a
+      third of its territory to the Federated Suns.  The war also saw the
+      introduction of recovered Star League-era technology (the Helm Memory
+      Core) and the formation of the Federated Commonwealth alliance.
+    </answer>
+    <notes>
+      Key facts: dates 3028–3030, Davion-Steiner alliance/wedding, Capellan
+      losses, Helm Memory Core discovery.
+    </notes>
+  </qa_pair>
+
+  <!-- ── 10. Comparison: two BattleMechs ──────────────────────────────── -->
+  <qa_pair id="10">
+    <question>
+      Compare the tonnage and weight class of the Locust vs the Atlas.
+    </question>
+    <!--
+      Expected tool path:
+        sarna_get_mech("Locust") → 20 tons, light class
+        sarna_get_mech("Atlas")  → 100 tons, assault class
+        (or sarna_search if titles are uncertain)
+    -->
+    <answer>
+      The Locust (LCT-1V) is a 20-ton light BattleMech — the minimum weight
+      class — making it one of the lightest production BattleMechs in the
+      Inner Sphere.  The Atlas (AS7-D) is a 100-ton assault BattleMech — the
+      maximum weight class.  The Atlas outweighs the Locust by 80 tons (a
+      5× difference), representing opposite ends of the BattleMech weight
+      spectrum.
+    </answer>
+    <notes>
+      Light = 20–35 tons; Assault = 80–100 tons.  Locust: 20 tons.
+      Atlas: 100 tons.  Both figures come directly from their infoboxes.
+    </notes>
+  </qa_pair>
+
+</evaluation>

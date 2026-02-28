@@ -6,8 +6,10 @@ from sarna_mcp.utils.parser import (
     _clean_infobox_value,
     extract_infobox,
     extract_intro,
+    extract_plain_text,
     extract_section_headings,
     extract_sections,
+    extract_see_also,
     wikitext_to_plain,
 )
 
@@ -268,3 +270,91 @@ class TestWikitextToPlain:
         plain = wikitext_to_plain(wikitext)
         assert "[[" not in plain
         assert "Atlas" in plain
+
+
+# ---------------------------------------------------------------------------
+# extract_see_also
+# ---------------------------------------------------------------------------
+
+SEE_ALSO_WIKITEXT = """\
+== Description ==
+The Atlas is a BattleMech.
+
+== See also ==
+* [[Banshee]]
+* [[King Crab]]
+
+== References ==
+Some refs.
+"""
+
+SEE_ALSO_PIPE_WIKITEXT = """\
+== See also ==
+* [[Timber Wolf|Mad Cat]]
+* [[Atlas]]
+"""
+
+SEE_ALSO_CASE_WIKITEXT = """\
+== See Also ==
+* [[Hunchback]]
+"""
+
+SEE_ALSO_LOWER_WIKITEXT = """\
+== see also ==
+* [[Stalker]]
+"""
+
+
+class TestExtractSeeAlso:
+    def test_no_see_also_section_returns_empty(self):
+        wikitext = "== Description ==\nThe Atlas.\n== History ==\nOld."
+        assert extract_see_also(wikitext) == []
+
+    def test_extracts_simple_links(self):
+        result = extract_see_also(SEE_ALSO_WIKITEXT)
+        assert "Banshee" in result
+        assert "King Crab" in result
+
+    def test_extracts_target_not_display_text(self):
+        """[[Timber Wolf|Mad Cat]] should yield 'Timber Wolf', not 'Mad Cat'."""
+        result = extract_see_also(SEE_ALSO_PIPE_WIKITEXT)
+        assert "Timber Wolf" in result
+        assert "Mad Cat" not in result
+
+    def test_links_after_next_heading_excluded(self):
+        """Links under == References == must not bleed into results."""
+        result = extract_see_also(SEE_ALSO_WIKITEXT)
+        # 'References' section text should not appear as a link
+        assert "References" not in result
+
+    def test_case_insensitive_see_also_heading(self):
+        assert extract_see_also(SEE_ALSO_CASE_WIKITEXT) == ["Hunchback"]
+
+    def test_lowercase_see_also_heading(self):
+        assert extract_see_also(SEE_ALSO_LOWER_WIKITEXT) == ["Stalker"]
+
+    def test_empty_wikitext_returns_empty(self):
+        assert extract_see_also("") == []
+
+
+# ---------------------------------------------------------------------------
+# extract_plain_text
+# ---------------------------------------------------------------------------
+
+
+class TestExtractPlainText:
+    def test_strips_templates(self):
+        wikitext = "{{InfoBoxBattleMech|name=Atlas}}\nThe Atlas is a BattleMech."
+        result = extract_plain_text(wikitext)
+        assert "InfoBoxBattleMech" not in result
+        assert "Atlas" in result
+
+    def test_strips_wikilinks_keeps_display_text(self):
+        wikitext = "See [[Atlas]] and [[Timber Wolf|Mad Cat]]."
+        result = extract_plain_text(wikitext)
+        assert "[[" not in result
+        assert "Atlas" in result
+        assert "Mad Cat" in result
+
+    def test_empty_string_returns_empty(self):
+        assert extract_plain_text("") == ""
