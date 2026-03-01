@@ -8,6 +8,11 @@ A 1-second rate-limit delay is enforced by the client itself, so no manual
 sleep is needed between calls.
 """
 
+import asyncio
+import sys
+import traceback
+
+from sarna_mcp.api.client import MediaWikiClient
 from sarna_mcp.api.types import (
     ArticleData,
     CategoryMember,
@@ -16,10 +21,6 @@ from sarna_mcp.api.types import (
     PageContent,
     SearchResult,
 )
-from sarna_mcp.api.client import MediaWikiClient
-import asyncio
-import sys
-import traceback
 
 # Make sure the package is importable when run from the repo root.
 sys.path.insert(0, "src")

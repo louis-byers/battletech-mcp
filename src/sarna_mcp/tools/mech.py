@@ -8,6 +8,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from sarna_mcp.api.client import MediaWikiClient
+from sarna_mcp.api.types import ArticleData
 from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import ResponseFormat, format_structured_data
 from sarna_mcp.utils.parser import (
@@ -55,7 +56,7 @@ def _parse_armament(raw: str) -> list[str]:
     return weapons
 
 
-async def _resolve_article(wiki: MediaWikiClient, name: str):
+async def _resolve_article(wiki: MediaWikiClient, name: str) -> ArticleData | None:
     """Fetch article by exact title; fall back to opensearch on failure."""
     try:
         return await wiki.get_article(name)
@@ -203,7 +204,7 @@ async def sarna_get_mech(
     ],
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """Return structured data for a BattleMech from the Sarna.net wiki.
 
@@ -216,6 +217,7 @@ async def sarna_get_mech(
     If the exact page title is uncertain, use `sarna_opensearch` or
     `sarna_search` first to confirm the title.
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     article = await _resolve_article(wiki, name)
 

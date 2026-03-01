@@ -57,7 +57,7 @@ async def sarna_list_category(
     ] = None,
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """List pages belonging to a Sarna wiki category.
 
@@ -68,6 +68,7 @@ async def sarna_list_category(
     Key categories: BattleMechs, Planets, Characters, Factions, Weapons,
     Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     try:
         result = await wiki.get_category_members(
@@ -122,7 +123,7 @@ async def sarna_get_subcategories(
     ],
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """List the immediate subcategories of a Sarna wiki category.
 
@@ -133,6 +134,7 @@ async def sarna_get_subcategories(
     Key categories: BattleMechs, Planets, Characters, Factions, Weapons,
     Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     try:
         result = await wiki.get_category_members(
@@ -174,7 +176,7 @@ async def sarna_page_categories(
     ],
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """List all categories a Sarna wiki page belongs to.
 
@@ -185,6 +187,7 @@ async def sarna_page_categories(
     Key categories: BattleMechs, Planets, Characters, Factions, Weapons,
     Combat Vehicles, DropShip classes, WarShip classes, Technology, Military Commands
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     try:
         page = await wiki.get_page_properties(title, props=["categories"])

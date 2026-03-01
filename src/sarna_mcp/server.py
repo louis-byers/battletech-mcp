@@ -23,4 +23,5 @@ async def _lifespan(app: FastMCP) -> AsyncIterator[dict]:
 
 mcp = FastMCP("sarna_mcp", lifespan=_lifespan)
 
+
 # Import tool modules so their @mcp.tool() decorators fire and register each tool.

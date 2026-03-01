@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from typing import Any
 
 import httpx
 
@@ -57,7 +58,7 @@ class MediaWikiClient:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    async def _get(self, **params: object) -> dict | list:
+    async def _get(self, **params: Any) -> dict[str, Any] | list[Any]:
         """Rate-limited GET; merges *params* with default JSON params.
 
         Returns the parsed JSON body, which is a ``dict`` for most actions
@@ -88,14 +89,14 @@ class MediaWikiClient:
             )
         return data
 
-    async def _paginate(self, max_pages: int = 5, **params: object) -> list[dict]:
+    async def _paginate(self, max_pages: int = 5, **params: Any) -> list[dict[str, Any]]:
         """Collect raw API response dicts following MediaWiki `continue` tokens.
 
         Stops after *max_pages* round-trips to avoid runaway pagination.
         Each dict in the returned list is one full API response.
         """
-        pages: list[dict] = []
-        continuation: dict[str, object] = {}
+        pages: list[dict[str, Any]] = []
+        continuation: dict[str, Any] = {}
         for _ in range(max_pages):
             data = await self._get(**params, **continuation)
             assert isinstance(data, dict)
@@ -123,7 +124,8 @@ class MediaWikiClient:
             srprop="snippet|size|wordcount",
         )
         assert isinstance(data, dict)
-        raw_results: list[dict] = data.get("query", {}).get("search", [])
+        raw_results: list[dict[str, Any]] = data.get(
+            "query", {}).get("search", [])
         return [SearchResult(**r) for r in raw_results]
 
     async def get_page(self, title: str) -> PageContent:
@@ -189,7 +191,7 @@ class MediaWikiClient:
             category if category.startswith(
                 "Category:") else f"Category:{category}"
         )
-        params: dict[str, object] = {
+        params: dict[str, Any] = {
             "action": "query",
             "list": "categorymembers",
             "cmtitle": cm_title,
@@ -209,7 +211,7 @@ class MediaWikiClient:
         next_token: str | None = data.get("continue", {}).get("cmcontinue")
         return CategoryResult(members=members, continue_from=next_token)
 
-    async def get_page_properties(self, title: str, props: list[str]) -> dict:
+    async def get_page_properties(self, title: str, props: list[str]) -> dict[str, Any]:
         """Fetch arbitrary page *props* (e.g. ``["categories", "links", "images"]``).
 
         Returns the raw ``query.pages[0]`` dict for flexibility.
@@ -221,7 +223,7 @@ class MediaWikiClient:
         )
         assert isinstance(data, dict)
         # formatversion=2: pages is a list, not a dict keyed by pageid
-        pages: list[dict] = data.get("query", {}).get("pages", [])
+        pages: list[dict[str, Any]] = data.get("query", {}).get("pages", [])
         if not pages:
             raise RuntimeError(f"No page data returned for {title!r}")
         page = pages[0]

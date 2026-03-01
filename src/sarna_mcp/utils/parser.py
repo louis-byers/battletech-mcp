@@ -3,7 +3,7 @@
 import re
 
 import mwparserfromhell
-from mwparserfromhell.nodes import Heading
+from mwparserfromhell.nodes import Heading, Template
 
 # Matches numeric reference citations like [1], [2]
 _REF_RE = re.compile(r"\[\d+\]")
@@ -53,7 +53,7 @@ def _clean(text: str) -> str:
     return text.strip()
 
 
-def _template_to_dict(template) -> dict[str, str]:
+def _template_to_dict(template: Template) -> dict[str, str]:
     """Convert a mwparserfromhell Template to a clean {name: value} dict."""
     return {
         str(param.name).strip(): _clean_infobox_value(str(param.value))

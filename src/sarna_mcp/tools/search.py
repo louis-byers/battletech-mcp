@@ -7,6 +7,7 @@ from mcp.server.fastmcp import Context
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from sarna_mcp.api.types import PageCategory
 from sarna_mcp.server import mcp
 from sarna_mcp.utils.formatter import (
     ResponseFormat,
@@ -49,7 +50,7 @@ _OUTPUT_FORMAT_FIELD = Field(
 # ---------------------------------------------------------------------------
 
 
-def _category_names(categories: list) -> list[str]:
+def _category_names(categories: list[PageCategory]) -> list[str]:
     return [
         c.title.replace("_", " ").removeprefix("Category:") for c in categories[:10]
     ]
@@ -77,7 +78,7 @@ async def sarna_search(
     ] = 10,
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """Full-text search across 65,000+ Sarna.net BattleTech wiki articles.
 
@@ -89,6 +90,7 @@ async def sarna_search(
     (e.g. "what pages start with 'Atlas'?"). Use this tool when you want
     relevance-ranked results for a concept, event, or description.
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     try:
         results = await wiki.search(query, limit=limit)
@@ -135,7 +137,7 @@ async def sarna_get_page(
     ] = "summary",
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """Retrieve a Sarna.net BattleTech wiki article.
 
@@ -156,6 +158,7 @@ async def sarna_get_page(
     If the page title is uncertain, run `sarna_search` or `sarna_opensearch`
     first to confirm the exact title.
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     try:
         article = await wiki.get_article(title)
@@ -233,7 +236,7 @@ async def sarna_opensearch(
     ] = 10,
     output_format: Annotated[ResponseFormat,
                              _OUTPUT_FORMAT_FIELD] = "markdown",
-    ctx: Context = None,
+    ctx: Context | None = None,
 ) -> str:
     """Autocomplete-style title search on the Sarna BattleTech wiki.
 
@@ -246,6 +249,7 @@ async def sarna_opensearch(
     "what is the correct title?" questions. Use `sarna_search` when you
     want relevance-ranked results across article content.
     """
+    assert ctx is not None
     wiki = ctx.request_context.lifespan_context["wiki"]
     try:
         titles = await wiki.opensearch(query, limit=limit)

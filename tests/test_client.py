@@ -18,12 +18,13 @@ from sarna_mcp.api.types import (
 # ---------------------------------------------------------------------------
 
 
-def _make_client() -> MediaWikiClient:
-    """Return a MediaWikiClient whose _get method is replaced by an AsyncMock."""
+def _make_client() -> tuple[MediaWikiClient, AsyncMock]:
+    """Return a (MediaWikiClient, AsyncMock) pair where _get is replaced."""
     client = MediaWikiClient.__new__(MediaWikiClient)
-    client._get = AsyncMock()
+    mock = AsyncMock()
+    client._get = mock  # type: ignore[method-assign]
     client._last_request_at = 0.0
-    return client
+    return client, mock
 
 
 # ---------------------------------------------------------------------------
@@ -33,8 +34,8 @@ def _make_client() -> MediaWikiClient:
 
 class TestSearch:
     async def test_success_returns_search_results(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "query": {
                 "search": [
                     {
@@ -61,24 +62,24 @@ class TestSearch:
         assert results[0].pageid == 1
 
     async def test_empty_results(self):
-        client = _make_client()
-        client._get.return_value = {"query": {"search": []}}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"query": {"search": []}}
         results = await client.search("xyz")
         assert results == []
 
     async def test_api_error_raises_runtime_error(self):
-        client = _make_client()
-        client._get.side_effect = RuntimeError(
+        client, mock_get = _make_client()
+        mock_get.side_effect = RuntimeError(
             "MediaWiki API error [invalid]: bad request"
         )
         with pytest.raises(RuntimeError, match="MediaWiki API error"):
             await client.search("Atlas")
 
     async def test_passes_limit_to_api(self):
-        client = _make_client()
-        client._get.return_value = {"query": {"search": []}}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"query": {"search": []}}
         await client.search("Atlas", limit=7)
-        call_kwargs = client._get.call_args.kwargs
+        call_kwargs = mock_get.call_args.kwargs
         assert call_kwargs["srlimit"] == 7
 
 
@@ -89,8 +90,8 @@ class TestSearch:
 
 class TestOpensearch:
     async def test_success_returns_title_list(self):
-        client = _make_client()
-        client._get.return_value = [
+        client, mock_get = _make_client()
+        mock_get.return_value = [
             "Atlas",
             ["Atlas", "Atlas II", "Atlas (system)"],
             [],
@@ -100,14 +101,14 @@ class TestOpensearch:
         assert results == ["Atlas", "Atlas II", "Atlas (system)"]
 
     async def test_malformed_response_returns_empty(self):
-        client = _make_client()
-        client._get.return_value = {"unexpected": "dict"}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"unexpected": "dict"}
         results = await client.opensearch("Atlas")
         assert results == []
 
     async def test_empty_titles_returns_empty(self):
-        client = _make_client()
-        client._get.return_value = ["Atlas", [], [], []]
+        client, mock_get = _make_client()
+        mock_get.return_value = ["Atlas", [], [], []]
         results = await client.opensearch("Atlas")
         assert results == []
 
@@ -119,8 +120,8 @@ class TestOpensearch:
 
 class TestGetPage:
     async def test_success_returns_page_content(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "parse": {
                 "title": "Atlas",
                 "pageid": 1,
@@ -138,14 +139,14 @@ class TestGetPage:
         assert len(page.categories) == 2
 
     async def test_missing_parse_key_raises(self):
-        client = _make_client()
-        client._get.return_value = {}
+        client, mock_get = _make_client()
+        mock_get.return_value = {}
         with pytest.raises(RuntimeError, match="Page not found"):
             await client.get_page("NonExistent")
 
     async def test_none_parse_raises(self):
-        client = _make_client()
-        client._get.return_value = {"parse": None}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"parse": None}
         with pytest.raises(RuntimeError, match="Page not found"):
             await client.get_page("NonExistent")
 
@@ -157,16 +158,16 @@ class TestGetPage:
 
 class TestGetPageWikitext:
     async def test_success_returns_string(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "parse": {"wikitext": "{{InfoBoxBattleMech|name=Atlas}}"}
         }
         wikitext = await client.get_page_wikitext("Atlas")
         assert wikitext == "{{InfoBoxBattleMech|name=Atlas}}"
 
     async def test_missing_parse_raises(self):
-        client = _make_client()
-        client._get.return_value = {}
+        client, mock_get = _make_client()
+        mock_get.return_value = {}
         with pytest.raises(RuntimeError, match="Page not found"):
             await client.get_page_wikitext("NonExistent")
 
@@ -178,8 +179,8 @@ class TestGetPageWikitext:
 
 class TestGetCategoryMembers:
     async def test_success_returns_category_result(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "query": {
                 "categorymembers": [
                     {"title": "Atlas", "ns": 0, "pageid": 1},
@@ -194,8 +195,8 @@ class TestGetCategoryMembers:
         assert result.members[0].title == "Atlas"
 
     async def test_continue_token_set(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "query": {"categorymembers": [{"title": "Atlas", "ns": 0, "pageid": 1}]},
             "continue": {"cmcontinue": "abc123"},
         }
@@ -203,23 +204,23 @@ class TestGetCategoryMembers:
         assert result.continue_from == "abc123"
 
     async def test_no_continue_token_is_none(self):
-        client = _make_client()
-        client._get.return_value = {"query": {"categorymembers": []}}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"query": {"categorymembers": []}}
         result = await client.get_category_members("BattleMechs")
         assert result.continue_from is None
 
     async def test_auto_adds_category_prefix(self):
-        client = _make_client()
-        client._get.return_value = {"query": {"categorymembers": []}}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"query": {"categorymembers": []}}
         await client.get_category_members("Assault BattleMechs")
-        call_kwargs = client._get.call_args.kwargs
+        call_kwargs = mock_get.call_args.kwargs
         assert call_kwargs["cmtitle"] == "Category:Assault BattleMechs"
 
     async def test_does_not_double_prefix(self):
-        client = _make_client()
-        client._get.return_value = {"query": {"categorymembers": []}}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"query": {"categorymembers": []}}
         await client.get_category_members("Category:Assault BattleMechs")
-        call_kwargs = client._get.call_args.kwargs
+        call_kwargs = mock_get.call_args.kwargs
         assert call_kwargs["cmtitle"] == "Category:Assault BattleMechs"
 
 
@@ -230,24 +231,24 @@ class TestGetCategoryMembers:
 
 class TestGetPageProperties:
     async def test_success_returns_page_dict(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "query": {"pages": [{"title": "Atlas", "pageid": 1, "categories": []}]}
         }
         page = await client.get_page_properties("Atlas", ["categories"])
         assert page["title"] == "Atlas"
 
     async def test_missing_page_raises(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "query": {"pages": [{"title": "X", "missing": True}]}
         }
         with pytest.raises(RuntimeError, match="Page not found"):
             await client.get_page_properties("X", ["categories"])
 
     async def test_empty_pages_list_raises(self):
-        client = _make_client()
-        client._get.return_value = {"query": {"pages": []}}
+        client, mock_get = _make_client()
+        mock_get.return_value = {"query": {"pages": []}}
         with pytest.raises(RuntimeError, match="No page data"):
             await client.get_page_properties("X", ["categories"])
 
@@ -259,8 +260,8 @@ class TestGetPageProperties:
 
 class TestGetArticle:
     async def test_success_returns_article_data(self):
-        client = _make_client()
-        client._get.return_value = {
+        client, mock_get = _make_client()
+        mock_get.return_value = {
             "parse": {
                 "title": "Atlas",
                 "pageid": 1,
@@ -275,7 +276,7 @@ class TestGetArticle:
         assert len(article.categories) == 1
 
     async def test_missing_parse_raises(self):
-        client = _make_client()
-        client._get.return_value = {}
+        client, mock_get = _make_client()
+        mock_get.return_value = {}
         with pytest.raises(RuntimeError, match="Page not found"):
             await client.get_article("NonExistent")
