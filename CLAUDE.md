@@ -7,7 +7,7 @@ Build an MCP (Model Context Protocol) server that wraps the **Sarna.net MediaWik
 **Stack:** Python 3.14 / FastMCP / httpx / mwparserfromhell
 **Data Source:** Sarna.net MediaWiki API (no scraping, no auth required for reads)
 **Server Name:** `sarna_mcp`
-**Transport:** stdio (local use with Claude Desktop / Claude Code)
+**Transport:** stdio (default), sse, or streamable-http — configurable via `--transport` flag
 
 ---
 
