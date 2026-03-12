@@ -1,0 +1,185 @@
+{
+  "skill_name": "sarna-battletech",
+  "evals": [
+    {
+      "id": 1,
+      "type": "qa",
+      "prompt": "What's the tonnage and primary armament of the Timber Wolf?",
+      "expected_output": "Should state the Timber Wolf is 75 tons and list its primary armament (2x ER Large Laser, 2x LRM-20, 2x ER Medium Laser, 1x Medium Pulse Laser, 2x Machine Gun for the Prime configuration). Should mention it is a Clan Heavy OmniMech, also known as the Mad Cat.",
+      "expected_tools": ["sarna_get_mech"],
+      "assertions": [
+        {"type": "keyword_present", "value": "75", "description": "Tonnage of 75 tons stated"},
+        {"type": "keyword_present", "value": "ER Large Laser", "description": "Primary weapon listed"},
+        {"type": "keyword_present", "value": "LRM-20", "description": "Primary weapon listed"},
+        {"type": "keyword_present", "value": "Mad Cat", "description": "Inner Sphere reporting name mentioned"},
+        {"type": "source_cited", "value": "Timber Wolf (Mad Cat)", "description": "Correct article cited"},
+        {"type": "keyword_absent", "value": "based on my training data", "description": "No hedging from training data"},
+        {"type": "keyword_absent", "value": "I don't have access", "description": "No access disclaimers"},
+        {"type": "routing_match", "description": "Used sarna_get_mech with correct canonical title"}
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "type": "qa",
+      "prompt": "Who was Aleksandr Kerensky and why is he important?",
+      "expected_output": "Should identify Aleksandr Kerensky as the Commanding General of the Star League Defense Force. Should mention Operation EXODUS and his role in leading the SLDF into exile, which eventually led to the founding of the Clans. Should cite the Sarna article.",
+      "expected_tools": ["sarna_get_character", "sarna_get_page"],
+      "assertions": [
+        {"type": "keyword_present", "value": "Commanding General", "description": "Rank identified"},
+        {"type": "keyword_present", "value": "Exodus", "description": "Operation EXODUS mentioned"},
+        {"type": "keyword_present", "value": "Star League", "description": "Star League context given"},
+        {"type": "source_cited", "value": "Aleksandr Kerensky", "description": "Correct article cited"},
+        {"type": "keyword_absent", "value": "based on my training data", "description": "No hedging"},
+        {"type": "routing_match", "description": "Used sarna_get_character + sarna_get_page"}
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "type": "qa",
+      "prompt": "Compare the Atlas and the Dire Wolf — which is heavier and better armed?",
+      "expected_output": "Should present a side-by-side comparison table with tonnage, class, speed, armament, and BV for both mechs. Should note the Atlas is 100 tons (Assault, Inner Sphere) and the Dire Wolf is also 100 tons (Assault, Clan). Should compare armament and technology base.",
+      "expected_tools": ["sarna_get_mech", "sarna_get_mech"],
+      "assertions": [
+        {"type": "keyword_present", "value": "100", "description": "Both mechs' tonnage stated"},
+        {"type": "keyword_present", "value": "Atlas", "description": "Atlas data present"},
+        {"type": "keyword_present", "value": "Dire Wolf", "description": "Dire Wolf data present"},
+        {"type": "keyword_present", "value": "Assault", "description": "Weight class identified"},
+        {"type": "structured_comparison", "description": "Response contains a comparison table, not just two separate descriptions"},
+        {"type": "source_cited", "value": "Dire Wolf (Daishi)", "description": "Correct canonical title used"},
+        {"type": "keyword_absent", "value": "based on my training data", "description": "No hedging"},
+        {"type": "routing_match", "description": "Used sarna_get_mech with JSON for both, with correct canonical titles"}
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "type": "qa",
+      "prompt": "What faction controls Hesperus II and what's manufactured there?",
+      "expected_output": "Should identify Hesperus II as in the Lyran Commonwealth. Should mention BattleMech manufacturing (Defiance Industries). Should use planet data + full article.",
+      "expected_tools": ["sarna_get_planet", "sarna_get_page"],
+      "assertions": [
+        {"type": "keyword_present", "value": "Lyran Commonwealth", "description": "Controlling faction identified"},
+        {"type": "keyword_present", "value": "Defiance", "description": "Major manufacturer mentioned"},
+        {"type": "keyword_present", "value": "BattleMech", "description": "Manufacturing type mentioned"},
+        {"type": "source_cited", "value": "Hesperus", "description": "Correct system-level article cited"},
+        {"type": "keyword_absent", "value": "based on my training data", "description": "No hedging"},
+        {"type": "routing_match", "description": "Used sarna_get_planet (with Hesperus not Hesperus II) + sarna_get_page"}
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "type": "qa",
+      "prompt": "What are the different weight classes of BattleMechs? Give me a few examples of each.",
+      "expected_output": "Should list the weight classes: Ultralight, Light, Medium, Heavy, Assault, Superheavy. Should provide example mechs drawn from actual category listings.",
+      "expected_tools": ["sarna_get_subcategories", "sarna_list_category", "sarna_list_category", "sarna_list_category", "sarna_list_category"],
+      "assertions": [
+        {"type": "keyword_present", "value": "Light", "description": "Light weight class listed"},
+        {"type": "keyword_present", "value": "Medium", "description": "Medium weight class listed"},
+        {"type": "keyword_present", "value": "Heavy", "description": "Heavy weight class listed"},
+        {"type": "keyword_present", "value": "Assault", "description": "Assault weight class listed"},
+        {"type": "keyword_absent", "value": "based on my training data", "description": "No hedging"},
+        {"type": "routing_match", "description": "Used sarna_get_subcategories + sarna_list_category for examples"}
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "type": "qa",
+      "prompt": "How does a Particle Projector Cannon work?",
+      "expected_output": "Should describe the PPC as an energy weapon that fires a stream of protons or ions. Should include details on damage, heat, range, field inhibitor.",
+      "expected_tools": ["sarna_opensearch", "sarna_get_page"],
+      "assertions": [
+        {"type": "keyword_present", "value": "energy weapon", "description": "Weapon type identified"},
+        {"type": "keyword_present", "value": "protons", "description": "Operating principle described"},
+        {"type": "keyword_present", "value": "heat", "description": "Heat generation mentioned"},
+        {"type": "source_cited", "value": "Particle Projector Cannon", "description": "Correct article cited"},
+        {"type": "keyword_absent", "value": "based on my training data", "description": "No hedging"},
+        {"type": "routing_match", "description": "Used sarna_opensearch + sarna_get_page(format='full')"}
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "type": "document",
+      "prompt": "Create a detailed technical profile document for the Mad Cat / Timber Wolf.",
+      "expected_output": "A structured document following the BattleMech Profile template with all required sections.",
+      "expected_tools": ["sarna_get_mech", "sarna_get_page", "sarna_page_categories"],
+      "assertions": [
+        {"type": "section_present", "value": "Overview", "description": "Required template section"},
+        {"type": "section_present", "value": "Technical Specifications", "description": "Required template section"},
+        {"type": "section_present", "value": "Armament", "description": "Required template section"},
+        {"type": "section_present", "value": "History", "description": "Required template section"},
+        {"type": "section_present", "value": "Variants", "description": "Required template section"},
+        {"type": "section_present", "value": "Sources", "description": "Sources section exists"},
+        {"type": "min_word_count", "value": 300, "description": "Profile document minimum length"},
+        {"type": "keyword_present", "value": "75", "description": "Correct tonnage in specs"},
+        {"type": "keyword_present", "value": "Timber Wolf (Mad Cat)", "description": "Correct canonical title resolved"},
+        {"type": "routing_match", "description": "Used sarna_get_mech(json) + sarna_get_page(full) + sarna_page_categories"}
+      ],
+      "files": []
+    },
+    {
+      "id": 8,
+      "type": "document",
+      "prompt": "Write a comprehensive briefing on the Capellan Confederation.",
+      "expected_output": "A structured document following the Faction Overview template. Should fetch faction data, full article, and notable characters by name (not just alphabetical category listing).",
+      "expected_tools": ["sarna_get_faction", "sarna_get_page", "sarna_get_character"],
+      "assertions": [
+        {"type": "section_present", "value": "Overview", "description": "Required template section"},
+        {"type": "section_present", "value": "Key Data", "description": "Required template section"},
+        {"type": "section_present", "value": "History", "description": "Required template section"},
+        {"type": "section_present", "value": "Military", "description": "Required template section"},
+        {"type": "section_present", "value": "Notable Characters", "description": "Required template section"},
+        {"type": "section_present", "value": "Sources", "description": "Sources section exists"},
+        {"type": "min_word_count", "value": 600, "description": "Faction overview minimum length"},
+        {"type": "keyword_present", "value": "Sian", "description": "Capital world mentioned"},
+        {"type": "keyword_present", "value": "Chancellor", "description": "Head of state title mentioned"},
+        {"type": "keyword_present", "value": "Maskirovka", "description": "Intelligence service mentioned"},
+        {"type": "routing_match", "description": "Used sarna_get_faction(json) + sarna_get_page(full) + sarna_get_character for key figures"}
+      ],
+      "files": []
+    },
+    {
+      "id": 9,
+      "type": "document",
+      "prompt": "Generate a dossier on Natasha Kerensky.",
+      "expected_output": "A structured document following the Character Dossier template.",
+      "expected_tools": ["sarna_get_character", "sarna_get_page"],
+      "assertions": [
+        {"type": "section_present", "value": "Summary", "description": "Required template section"},
+        {"type": "section_present", "value": "Personal Data", "description": "Required template section"},
+        {"type": "section_present", "value": "Biography", "description": "Required template section"},
+        {"type": "section_present", "value": "Sources", "description": "Sources section exists"},
+        {"type": "min_word_count", "value": 300, "description": "Dossier minimum length"},
+        {"type": "keyword_present", "value": "Black Widow", "description": "Alias mentioned"},
+        {"type": "keyword_present", "value": "Clan Wolf", "description": "Primary affiliation mentioned"},
+        {"type": "keyword_present", "value": "3057", "description": "Death year mentioned"},
+        {"type": "keyword_present", "value": "Wolf's Dragoons", "description": "Second affiliation mentioned"},
+        {"type": "routing_match", "description": "Used sarna_get_character(json) + sarna_get_page(full)"}
+      ],
+      "files": []
+    },
+    {
+      "id": 10,
+      "type": "document",
+      "prompt": "Write a comparative analysis report on the Atlas II vs the King Crab.",
+      "expected_output": "A structured document following the Comparative Analysis template.",
+      "expected_tools": ["sarna_get_mech", "sarna_get_mech"],
+      "assertions": [
+        {"type": "section_present", "value": "Overview", "description": "Required template section"},
+        {"type": "section_present", "value": "Comparison Table", "description": "Required template section"},
+        {"type": "section_present", "value": "Analysis", "description": "Required template section"},
+        {"type": "section_present", "value": "Sources", "description": "Sources section exists"},
+        {"type": "min_word_count", "value": 300, "description": "Comparative analysis minimum length"},
+        {"type": "keyword_present", "value": "Atlas II", "description": "First entity data present"},
+        {"type": "keyword_present", "value": "King Crab", "description": "Second entity data present"},
+        {"type": "structured_comparison", "description": "Contains a unified comparison table, not separate descriptions"},
+        {"type": "routing_match", "description": "Used sarna_get_mech(json) for both entities"}
+      ],
+      "files": []
+    }
+  ]
+}

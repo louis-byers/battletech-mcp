@@ -39,3 +39,13 @@ Build an MCP (Model Context Protocol) server that wraps the **Sarna.net MediaWik
 | `pydantic` | Input validation via `BaseModel` + `Field()` (bundled with MCP SDK) |
 
 ---
+
+## Skills
+
+This repo contains both the Sarna MCP server and a Claude Code skill for using it.
+
+- MCP server: `src/`
+- Skill: `skills/sarna-battletech/` (symlinked from `.claude/skills/sarna-battletech`)
+- Skill development workspace: `skills/workspace/` (gitignored)
+
+When working on the skill, always read `skills/sarna-battletech/SKILL.md` first.

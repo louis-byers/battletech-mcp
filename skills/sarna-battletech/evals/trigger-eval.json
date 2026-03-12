@@ -1,0 +1,146 @@
+{
+  "skill_name": "sarna-battletech",
+  "description": "Trigger evaluation: tests whether the skill description correctly causes Claude to invoke the skill on BattleTech queries and NOT invoke it on unrelated queries.",
+  "evals": [
+    {
+      "id": "trigger-01",
+      "prompt": "What weapons does the Atlas carry?",
+      "should_trigger": true,
+      "trigger_keywords": ["Atlas", "weapons"],
+      "reasoning": "Direct BattleMech question — 'Atlas' and 'weapons' are strong BattleTech signals"
+    },
+    {
+      "id": "trigger-02",
+      "prompt": "Tell me about Clan Wolf",
+      "should_trigger": true,
+      "trigger_keywords": ["Clan"],
+      "reasoning": "'Clan' is a BattleTech-specific term in this context"
+    },
+    {
+      "id": "trigger-03",
+      "prompt": "Write a profile for the Mad Cat",
+      "should_trigger": true,
+      "trigger_keywords": ["Mad Cat", "profile"],
+      "reasoning": "Mad Cat is a BattleTech 'Mech name explicitly listed in the description"
+    },
+    {
+      "id": "trigger-04",
+      "prompt": "Who was Aleksandr Kerensky?",
+      "should_trigger": true,
+      "trigger_keywords": ["Kerensky"],
+      "reasoning": "Kerensky is listed in the description as a BattleTech character"
+    },
+    {
+      "id": "trigger-05",
+      "prompt": "What's manufactured on Hesperus II?",
+      "should_trigger": true,
+      "trigger_keywords": ["Hesperus"],
+      "reasoning": "Hesperus II is a known BattleTech planet; 'manufactured' implies BattleMech production"
+    },
+    {
+      "id": "trigger-06",
+      "prompt": "Compare the Timber Wolf and Summoner",
+      "should_trigger": true,
+      "trigger_keywords": ["Timber Wolf", "Summoner"],
+      "reasoning": "Both are Clan OmniMech names listed in the description"
+    },
+    {
+      "id": "trigger-07",
+      "prompt": "What is ComStar?",
+      "should_trigger": true,
+      "trigger_keywords": ["ComStar"],
+      "reasoning": "ComStar is a major BattleTech faction explicitly listed in the description"
+    },
+    {
+      "id": "trigger-08",
+      "prompt": "List some assault class BattleMechs",
+      "should_trigger": true,
+      "trigger_keywords": ["BattleMechs", "assault"],
+      "reasoning": "'BattleMechs' is an explicit trigger keyword in the description"
+    },
+    {
+      "id": "trigger-09",
+      "prompt": "Write a briefing on the Battle of Tukayyid",
+      "should_trigger": true,
+      "trigger_keywords": ["Tukayyid", "briefing"],
+      "reasoning": "Tukayyid is a BattleTech battle; 'briefing' matches document generation trigger"
+    },
+    {
+      "id": "trigger-10",
+      "prompt": "How does an ER Large Laser work?",
+      "should_trigger": true,
+      "trigger_keywords": ["ER Large Laser"],
+      "reasoning": "ER Large Laser is a BattleTech weapon; description covers weapons and technology"
+    },
+    {
+      "id": "trigger-11",
+      "prompt": "Tell me about the Inner Sphere political structure",
+      "should_trigger": true,
+      "trigger_keywords": ["Inner Sphere"],
+      "reasoning": "'Inner Sphere' is listed as a trigger term even without the word 'BattleTech'"
+    },
+    {
+      "id": "trigger-12",
+      "prompt": "What DropShips can carry a full battalion?",
+      "should_trigger": true,
+      "trigger_keywords": ["DropShips", "battalion"],
+      "reasoning": "'DropShip' is an explicit trigger keyword in the description"
+    },
+    {
+      "id": "trigger-13",
+      "prompt": "What's the weather in Portland?",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Generic weather question — no BattleTech terms present"
+    },
+    {
+      "id": "trigger-14",
+      "prompt": "Help me write a Python script to parse CSV files",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Generic programming task — no BattleTech connection"
+    },
+    {
+      "id": "trigger-15",
+      "prompt": "Make me a spreadsheet of Q3 sales data",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Business task — no BattleTech connection"
+    },
+    {
+      "id": "trigger-16",
+      "prompt": "What's the best Italian restaurant nearby?",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Restaurant recommendation — no BattleTech connection"
+    },
+    {
+      "id": "trigger-17",
+      "prompt": "Help me plan a D&D campaign set in the Forgotten Realms",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Different tabletop RPG universe — description explicitly says NOT to trigger for unrelated tabletop games"
+    },
+    {
+      "id": "trigger-18",
+      "prompt": "What's the difference between a wolf and a timber wolf in real life?",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Real-world biology question — 'timber wolf' here refers to the animal, not the BattleMech. No BattleTech context clues present"
+    },
+    {
+      "id": "trigger-19",
+      "prompt": "How do lasers work in physics?",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Real-world physics question — 'laser' alone is not BattleTech-specific without other context clues"
+    },
+    {
+      "id": "trigger-20",
+      "prompt": "Write a sci-fi short story about giant robots",
+      "should_trigger": false,
+      "trigger_keywords": [],
+      "reasoning": "Generic sci-fi request — 'giant robots' could be any franchise; no BattleTech-specific terms"
+    }
+  ]
+}
