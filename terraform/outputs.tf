@@ -17,3 +17,8 @@ output "api_custom_endpoint" {
   description = "Custom domain endpoint for the MCP server"
   value       = "https://${var.domain_name}/mcp"
 }
+
+output "usage_plan_id" {
+  description = "ID of the API Gateway usage plan (attach console-managed keys to this)"
+  value       = aws_api_gateway_usage_plan.mcp_plan.id
+}

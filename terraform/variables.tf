@@ -39,3 +39,27 @@ variable "hosted_zone_name" {
   type        = string
   default     = "demos.codebyers.com"
 }
+
+variable "throttle_rate_limit" {
+  description = "API Gateway throttle rate limit (requests per second)"
+  type        = number
+  default     = 10
+}
+
+variable "throttle_burst_limit" {
+  description = "API Gateway throttle burst limit"
+  type        = number
+  default     = 5
+}
+
+variable "quota_limit" {
+  description = "API Gateway quota limit (requests per period)"
+  type        = number
+  default     = 1000
+}
+
+variable "quota_period" {
+  description = "API Gateway quota period (DAY, WEEK, or MONTH)"
+  type        = string
+  default     = "DAY"
+}
