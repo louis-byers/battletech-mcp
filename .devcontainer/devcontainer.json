@@ -27,7 +27,8 @@
         "ms-python.isort",
         "eamodio.gitlens",
         "mechatroner.rainbow-csv",
-        "Anthropic.claude-code"
+        "Anthropic.claude-code",
+        "HashiCorp.terraform"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/usr/local/bin/python",
