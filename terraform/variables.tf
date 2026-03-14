@@ -27,3 +27,15 @@ variable "lambda_zip_path" {
   type        = string
   default     = "../dist/lambda.zip"
 }
+
+variable "domain_name" {
+  description = "Custom domain name for the API Gateway (e.g. sarna.demos.codebyers.com)"
+  type        = string
+  default     = "sarna.demos.codebyers.com"
+}
+
+variable "hosted_zone_name" {
+  description = "Existing Route53 hosted zone name (e.g. demos.codebyers.com). Must already exist."
+  type        = string
+  default     = "demos.codebyers.com"
+}
