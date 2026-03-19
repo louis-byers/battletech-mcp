@@ -27,7 +27,7 @@ fi
 
 # Create the zip
 cd "$DIST_DIR"
-zip -r "../../$ZIP_FILE" . -x '*.pyc' '__pycache__/*' '*.dist-info/*'
+zip -r "../../$ZIP_FILE" . -x '*.pyc' -x '__pycache__/*'
 cd ../..
 
 echo "Built $ZIP_FILE ($(du -h "$ZIP_FILE" | cut -f1))"
