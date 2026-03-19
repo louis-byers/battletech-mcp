@@ -43,7 +43,7 @@ variable "hosted_zone_name" {
 variable "throttle_rate_limit" {
   description = "API Gateway throttle rate limit (requests per second)"
   type        = number
-  default     = 10
+  default     = 20
 }
 
 variable "throttle_burst_limit" {
@@ -55,7 +55,7 @@ variable "throttle_burst_limit" {
 variable "quota_limit" {
   description = "API Gateway quota limit (requests per period)"
   type        = number
-  default     = 1000
+  default     = 10000
 }
 
 variable "quota_period" {

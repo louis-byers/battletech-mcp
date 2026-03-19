@@ -29,4 +29,5 @@ resource "aws_lambda_function" "mcp_server" {
   memory_size      = var.lambda_memory_size
   timeout          = var.lambda_timeout
   role             = aws_iam_role.lambda_exec.arn
+  architectures    = ["arm64"]
 }

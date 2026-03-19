@@ -13,7 +13,7 @@ mkdir -p "$DIST_DIR"
 # fall back to plain install (works on Linux / CI).
 pip install . \
   --target "$DIST_DIR" \
-  --platform manylinux2014_x86_64 \
+  --platform manylinux2014_aarch64 \
   --only-binary=:all: \
   --python-version 3.13 \
   2>/dev/null || \
