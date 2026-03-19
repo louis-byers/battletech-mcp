@@ -124,18 +124,22 @@ Each template specifies the tool sequence, output formats, required sections, an
 **Minimum articles fetched:** 2 (one per entity being compared, minimum 2 entities)
 
 ### Required Sections
-1. **Overview** — what is being compared and why
-2. **Comparison Table** — side-by-side stats from JSON data, aligned by field:
-   - For mechs: tonnage, class, speed, armor type, engine, armament, BV, cost
-   - For characters: affiliation, rank, era, profession
-   - For factions: founding, capital, systems, military
-   - For planets: coordinates, star class, recharge, affiliation
-3. **Analysis** — structured comparison of strengths and weaknesses, NOT just two separate descriptions
-4. **Historical Context** — how the entities relate to each other in BattleTech lore
-5. **Verdict** — summary of key differences and trade-offs (if applicable)
-6. **Sources** — list every Sarna article consulted
+1. **Intro** — One punchy sentence framing the matchup
+2. **Comparison Table** — Side-by-side stats from JSON data: tonnage, class, speed, armor type, engine, armament, BV, cost. Follow with one callout line summarizing the core trade-off (e.g., "Hermes II = mobility, Vindicator = staying power.")
+3. **Weapons & Combat Style** — Per-mech breakdown (repeat for each):
+   - Typical loadout (bullet list from JSON armament field)
+   - Strengths (2-3 bullets)
+   - Weaknesses (1-2 bullets)
+   - "Think: [role tagline]" closing line
+4. **Mobility** — Narrative comparison of speed, jump capability, and terrain use. End with a one-line verdict.
+5. **Durability** — Narrative comparison of armor tonnage, heat management, and staying power. End with a one-line verdict.
+6. **Battlefield Roles** — Per-mech bullet list of what each excels at.
+7. **Head-to-Head Verdict** — Scenario-based breakdown: long range, close range, mobility/terrain. One verdict line per scenario.
+8. **Final Take** — One-liner summary per mech, then a combined lance note if the units complement each other.
+9. **Variant Note** (optional) — If notable variants exist, offer to compare specific ones.
+10. **Sources** — List every Sarna article consulted.
 
 ### Important
 - Always use `output_format='json'` for comparisons — markdown output is narrative and hard to align
-- Present a single unified comparison table, not separate data blocks
+- The Comparison Table is the unified stats anchor; per-dimension sections (Weapons, Mobility, Durability) carry the analytical detail
 - The analysis must compare, not just describe each entity independently

@@ -170,7 +170,7 @@ For detailed search patterns, see `references/search-patterns.md`.
 - **Support with wiki data.** Quote specific fields (tonnage, year, affiliation) when relevant.
 - **Always cite the article title.** Use the format "According to the Sarna article on [Title]..." or "(Source: Sarna — [Title])".
 - **If the wiki doesn't cover something, say so.** Do not fill gaps with training data. Say "The Sarna wiki article on [X] does not include this detail."
-- **For comparisons, use tables.** Fetch both entities with JSON output and present a side-by-side comparison table.
+- **For comparisons, use the Comparative Analysis format defined in `references/document-templates.md`** — a Basic Profile table plus per-dimension sections (weapons, mobility, durability, roles, verdict). Always fetch both entities with `output_format='json'`.
 
 ### Data Quirks to Be Aware Of
 
