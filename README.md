@@ -67,6 +67,9 @@ cp .mcp.json.python-example .mcp.json
 
 # Docker — run after: docker build -t sarna_mcp .
 cp .mcp.json.docker-example .mcp.json
+
+# Lambda — fill in your API Gateway URL and API key
+cp .mcp.json.lambda-example .mcp.json
 ```
 
 ---
@@ -178,6 +181,56 @@ All tools accept an `output_format` parameter: `"markdown"` (default, human-read
 >
 > **Claude** calls `sarna_get_planet("Hesperus II")` →
 > Returns: X/Y coordinates, Lyran Commonwealth affiliation, manufacturing center for BattleMechs (Defiance Industries), HPG class A, population data.
+
+---
+
+## Deploy to AWS Lambda
+
+The server can optionally run on AWS Lambda behind API Gateway with API key authentication.
+
+```
+Client (Claude, curl, etc.)
+  │
+  │  x-api-key header required
+  ▼
+API Gateway (REST API)
+  │
+  ▼
+Lambda (Python 3.13, Mangum ASGI adapter)
+  │
+  ▼
+FastMCP ASGI app  (same server.py + tools as local)
+  │
+  ▼
+Sarna.net MediaWiki API  (public, no auth)
+```
+
+### Quick Start
+
+```bash
+# 1. Build the Lambda package
+bash scripts/build_lambda.sh
+
+# 2. Deploy with Terraform
+cd terraform
+terraform init
+terraform apply
+
+# 3. Create an API key in the AWS Console and attach it to the usage plan
+terraform output usage_plan_id
+
+# 4. Smoke test
+bash scripts/smoke_test_lambda.sh <api_url> <api_key>
+```
+
+For full instructions see [docs/lambda-deploy.md](docs/lambda-deploy.md).
+
+### Claude Code Configuration (Lambda)
+
+```bash
+cp .mcp.json.lambda-example .mcp.json
+# Then edit .mcp.json to fill in your API Gateway URL and API key
+```
 
 ---
 

@@ -215,3 +215,7 @@ skills/workspace/
 !.claude/commands/
 !.claude/commands/**
 .mcp.json
+terraform/.terraform
+.terraform.lock.hcl
+notes.txt
+terraform/terraform.tfstate

@@ -49,3 +49,16 @@ This repo contains both the Sarna MCP server and a Claude Code skill for using i
 - Skill development workspace: `skills/workspace/` (gitignored)
 
 When working on the skill, always read `skills/sarna-battletech/SKILL.md` first.
+
+---
+
+## Lambda Deployment
+
+The server can be deployed to AWS Lambda behind API Gateway, secured with API keys.
+
+- **Entry point:** `src/sarna_mcp/lambda_handler.py` — wraps the FastMCP ASGI app with Mangum
+- **Terraform config:** `terraform/` — Lambda function, API Gateway (REST), usage plan, custom domain
+- **Build script:** `scripts/build_lambda.sh` — packages into `dist/lambda.zip`
+- **Full instructions:** `docs/lambda-deploy.md`
+
+API keys are managed in the AWS Console and attached to the Terraform-managed usage plan.

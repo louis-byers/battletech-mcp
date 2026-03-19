@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sarna": {
+      "type": "url",
+      "url": "https://sarna.demos.codebyers.com/mcp",
+      "headers": {
+        "x-api-key": "<your-api-key>"
+      }
+    }
+  }
+}
