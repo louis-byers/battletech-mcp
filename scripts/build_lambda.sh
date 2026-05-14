@@ -8,16 +8,19 @@ ZIP_FILE="dist/lambda.zip"
 rm -rf "$DIST_DIR" "$ZIP_FILE"
 mkdir -p "$DIST_DIR"
 
-# Install the project + dependencies into the package directory
-# Try cross-platform first (for building on macOS targeting Lambda Linux),
+# 1) Install pinned dependencies from the lock file.
+# Try cross-platform first (for building on macOS targeting Lambda arm64),
 # fall back to plain install (works on Linux / CI).
-pip install . \
+pip install -r requirements.lock \
   --target "$DIST_DIR" \
   --platform manylinux2014_aarch64 \
   --only-binary=:all: \
   --python-version 3.13 \
   2>/dev/null || \
-pip install . --target "$DIST_DIR"
+pip install -r requirements.lock --target "$DIST_DIR"
+
+# 2) Install the project itself without re-resolving deps — the lock is authoritative.
+pip install . --target "$DIST_DIR" --no-deps
 
 # Verify the handler module is in place
 if [ ! -f "$DIST_DIR/sarna_mcp/lambda_handler.py" ]; then

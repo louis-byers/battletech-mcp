@@ -12,7 +12,7 @@
   // "forwardPorts": [],
 
   // Use 'postCreateCommand' to run commands after the container is created.
-  "postCreateCommand": "pip install -e '.[dev]'",
+  "postCreateCommand": "pip install -r requirements-dev.lock && pip install --no-deps -e .",
 
   // Configure tool-specific properties.
   "customizations": {

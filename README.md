@@ -1,6 +1,6 @@
 # Sarna BattleTech MCP Server
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that gives Claude and other LLM clients direct access to the **[Sarna.net](https://www.sarna.net/) BattleTech wiki** — 65,000+ articles covering BattleMechs, factions, planets, characters, technology, lore, and more.
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that gives Claude and other LLM clients direct access to the **[Sarna.net](https://www.sarna.net/) BattleTech wiki**: 65,000+ articles covering BattleMechs, factions, planets, characters, technology, lore, and more.
 
 All data is fetched live from the Sarna.net MediaWiki API. No scraping, no authentication required for reads.
 
@@ -15,8 +15,9 @@ All data is fetched live from the Sarna.net MediaWiki API. No scraping, no authe
 git clone https://github.com/your-org/battletech-mcp.git
 cd battletech-mcp
 
-# Install with pip (editable)
-pip install -e .
+# Install pinned dependencies + the package (editable)
+pip install -r requirements-dev.lock
+pip install --no-deps -e .
 
 # Or with uv
 uv sync
@@ -26,21 +27,35 @@ uv sync
 
 ## Skill Installation (Claude Code)
 
-The BattleTech skill teaches Claude Code how to use the MCP tools effectively —
-routing queries to the right tool, chaining calls, and citing sources.
+The BattleTech skill teaches Claude Code how to use the MCP tools effectively, routing queries to the right tool, chaining calls, and citing sources.
 
 **Requires:** The MCP server must already be configured (local, Docker, or Lambda).
 
-### macOS / Linux
+### From source (if you cloned the repo)
 
 ```bash
+# macOS / Linux
+mkdir -p ~/.claude/skills
+cp -r skills/sarna-battletech ~/.claude/skills/
+```
+
+```powershell
+# Windows (PowerShell)
+$dest = "$env:USERPROFILE\.claude\skills"
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
+Copy-Item -Recurse -Force skills\sarna-battletech $dest
+```
+
+### From the latest release
+
+```bash
+# macOS / Linux
 curl -L https://github.com/louis-byers/battletech-mcp/releases/latest/download/sarna-battletech-skill.zip | \
   unzip -o -d ~/.claude/skills -
 ```
 
-### Windows (PowerShell)
-
 ```powershell
+# Windows (PowerShell)
 $dest = "$env:USERPROFILE\.claude\skills"
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 Invoke-WebRequest -Uri "https://github.com/louis-byers/battletech-mcp/releases/latest/download/sarna-battletech-skill.zip" `
@@ -91,13 +106,13 @@ docker run -i --rm sarna_mcp
 The repo ships two example `.mcp.json` files. Copy the one matching your setup to activate it:
 
 ```bash
-# Python — run after: pip install -e .
+# Python (run after: pip install -e .)
 cp .mcp.json.python-example .mcp.json
 
-# Docker — run after: docker build -t sarna_mcp .
+# Docker (run after: docker build -t sarna_mcp .)
 cp .mcp.json.docker-example .mcp.json
 
-# Lambda — fill in your API Gateway URL and API key
+# Lambda (fill in your API Gateway URL and API key)
 cp .mcp.json.lambda-example .mcp.json
 ```
 
@@ -265,7 +280,7 @@ cp .mcp.json.lambda-example .mcp.json
 
 ## Rate Limiting
 
-The server enforces a **1-request-per-second** rate limit to be a respectful client of Sarna's servers. All requests are read-only and unauthenticated. Please don't modify the rate limit — Sarna is a volunteer-run fan wiki and the community depends on it.
+The server enforces a **1-request-per-second** rate limit to be a respectful client of Sarna's servers. All requests are read-only and unauthenticated. Please don't modify the rate limit. Sarna is a volunteer-run fan wiki and the community depends on it.
 
 If you run many queries in a session, the built-in throttling ensures you stay well within acceptable usage.
 
@@ -304,9 +319,11 @@ src/sarna_mcp/
 ## Development
 
 ```bash
-# Run tests
-pip install -e ".[dev]"
+# Run tests (after installing per the Installation section above)
 pytest
+
+# Regenerate lock files after editing pyproject.toml
+bash scripts/lock.sh
 
 # Manual smoke test (requires network)
 python scripts/test_client.py

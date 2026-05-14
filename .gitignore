@@ -219,3 +219,5 @@ terraform/.terraform
 .terraform.lock.hcl
 notes.txt
 terraform/terraform.tfstate
+sarna-battletech.zip
+terraform.tfstate.backup
