@@ -24,6 +24,35 @@ uv sync
 
 ---
 
+## Skill Installation (Claude Code)
+
+The BattleTech skill teaches Claude Code how to use the MCP tools effectively —
+routing queries to the right tool, chaining calls, and citing sources.
+
+**Requires:** The MCP server must already be configured (local, Docker, or Lambda).
+
+### macOS / Linux
+
+```bash
+curl -L https://github.com/louis-byers/battletech-mcp/releases/latest/download/sarna-battletech-skill.zip | \
+  unzip -o -d ~/.claude/skills -
+```
+
+### Windows (PowerShell)
+
+```powershell
+$dest = "$env:USERPROFILE\.claude\skills"
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
+Invoke-WebRequest -Uri "https://github.com/louis-byers/battletech-mcp/releases/latest/download/sarna-battletech-skill.zip" `
+  -OutFile "$env:TEMP\sarna-battletech-skill.zip"
+Expand-Archive -Path "$env:TEMP\sarna-battletech-skill.zip" -DestinationPath $dest -Force
+Remove-Item "$env:TEMP\sarna-battletech-skill.zip"
+```
+
+After installing, restart Claude Code. The skill activates automatically on BattleTech queries.
+
+---
+
 ## Running the Server
 
 ```bash
